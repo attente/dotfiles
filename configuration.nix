@@ -128,6 +128,31 @@ in
     packages = with pkgs; [];
   };
 
+  # Dedicated account for the software factory's rootless Podman engine, so its
+  # builds cannot see or replace william's images and containers. The subordinate
+  # ID ranges are what rootless containers need; without them podman cannot
+  # unpack an image. Keep this declarative so an activation cannot drop them.
+  users.groups.factory = { };
+  users.users.factory = {
+    uid = 985;
+    group = "factory";
+    isSystemUser = true;
+    home = "/var/lib/factory";
+    createHome = true;
+    subUidRanges = [
+      {
+        startUid = 200000;
+        count = 65536;
+      }
+    ];
+    subGidRanges = [
+      {
+        startGid = 200000;
+        count = 65536;
+      }
+    ];
+  };
+
   home-manager.users.william = {
     imports = [ inputs.hermes-agent.homeManagerModules.default ];
 
