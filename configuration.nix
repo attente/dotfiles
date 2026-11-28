@@ -900,6 +900,9 @@ in
 
             animations.enabled = true;
 
+            # Let XWayland clients render at native resolution on HiDPI displays.
+            xwayland.force_zero_scaling = true;
+
             dwindle = {
               force_split = 2;
               preserve_split = true;
