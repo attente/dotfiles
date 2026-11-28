@@ -160,7 +160,7 @@ in
   systemd.tmpfiles.rules = [
     "d /var/lib/factory 0700 factory factory -"
     "d /var/lib/factory/proxy 0700 factory factory -"
-    "C /var/lib/factory/proxy/squid.conf 0600 factory factory - ${./factory/squid.conf}"
+    "C /var/lib/factory/proxy/squid.conf 0644 factory factory - ${./factory/squid.conf}"
   ];
 
   home-manager.users.william = {
