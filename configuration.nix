@@ -153,6 +153,16 @@ in
     ];
   };
 
+  # The factory home is what its rootless Podman reads as that account. Pin the
+  # ownership because createHome leaves an existing directory alone, and keep
+  # the proxy allowlist there rather than in tmpfs, so a reboot needs no
+  # re-provisioning.
+  systemd.tmpfiles.rules = [
+    "d /var/lib/factory 0700 factory factory -"
+    "d /var/lib/factory/proxy 0700 factory factory -"
+    "C /var/lib/factory/proxy/squid.conf 0600 factory factory - ${./factory/squid.conf}"
+  ];
+
   home-manager.users.william = {
     imports = [ inputs.hermes-agent.homeManagerModules.default ];
 
