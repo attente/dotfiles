@@ -1019,17 +1019,47 @@ in
             }
           ];
 
-          on = {
-            _args = [
-              "hyprland.start"
-              (lua ''
-                function()
-                  hl.exec_cmd("awww-daemon && awww img ~/.william/wallpapers/default.jpg")
-                  hl.exec_cmd("fcitx5")
-                end
-              '')
-            ];
-          };
+          on = [
+            {
+              _args = [
+                "hyprland.start"
+                (lua ''
+                  function()
+                    hl.exec_cmd("awww-daemon && awww img ~/.william/wallpapers/default.jpg")
+                    hl.exec_cmd("fcitx5")
+                  end
+                '')
+              ];
+            }
+            # Compensate XWayland pointer speed without changing Wayland apps.
+            {
+              _args = [
+                "window.active"
+                (lua ''
+                  function(window)
+                    local speed = window and window.xwayland and 1.0 or 0
+                    if hl.get_config("input.sensitivity") ~= speed then
+                      hl.config({ input = { sensitivity = speed } })
+                    end
+                  end
+                '')
+              ];
+            }
+            {
+              _args = [
+                "config.reloaded"
+                (lua ''
+                  function()
+                    local window = hl.get_active_window()
+                    local speed = window and window.xwayland and 1.0 or 0
+                    if hl.get_config("input.sensitivity") ~= speed then
+                      hl.config({ input = { sensitivity = speed } })
+                    end
+                  end
+                '')
+              ];
+            }
+          ];
 
           bind =
             [
