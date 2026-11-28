@@ -220,6 +220,15 @@ in
         model = "deepseek/deepseek-v4.1-flash-1017";
         reasoning_effort = "high";
       };
+      # Handoff needs a home channel; /sethome cannot persist it while Hermes is managed.
+      settings.platforms.telegram = {
+        enabled = true;
+        home_channel = {
+          platform = "telegram";
+          chat_id = "68617103";
+          name = "William Hua";
+        };
+      };
       environmentFiles = [ "/home/william/.config/hermes/env" ];
     };
 
