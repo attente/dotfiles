@@ -159,6 +159,51 @@ in
     programs.home-manager.enable = true;
     programs.hermes-agent.enable = true;
 
+    # The Nix package builds every pm/lock.json tool and puts it on PATH, but
+    # it never records pm's facts entry, so every dispatch warns "install out
+    # of sync" (upstream issue #160249). Adopt those builds as pm's install of
+    # record: link each pinned tool into pm's store under the entry name pm
+    # uses and record its fact with the lockfile's identity. Referencing the
+    # derivations here also keeps them out of the garbage collector's reach.
+    home.activation.hermesAdoptPinnedTools =
+      let
+        system = pkgs.stdenv.hostPlatform.system;
+        lock = builtins.fromJSON (builtins.readFile "${inputs.hermes-agent}/pm/lock.json");
+        target = "linux-x64";
+        adopt = [
+          "ffmpeg"
+          "node"
+          "npm"
+          "pnpm"
+          "ripgrep"
+        ];
+        rows = map (
+          name:
+          let
+            pin = lock.packages.${name};
+            entry = "${name}-${builtins.head (lib.splitString "+" pin.version)}";
+            found = pin.artifacts.${target} or pin.artifacts.any;
+          in
+          {
+            inherit name entry;
+            drv = inputs.hermes-agent.packages.${system}."pm-${name}";
+            fact = {
+              inherit entry target;
+              version = pin.version;
+              env = { };
+              artifacts = map (a: a.sha256) (if builtins.isList found then found else [ found ]);
+            };
+          }
+        ) adopt;
+      in
+      inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        if [ -n "$DRY_RUN_CMD" ]; then
+          echo "would adopt the pinned hermes tools into ~/.hermes/tools"
+        else
+          ${pkgs.python3}/bin/python3 ${./hermes-pinned-tools.py} '${builtins.toJSON rows}'
+        fi
+      '';
+
     services.hermes-agent = {
       enable = true;
       gateway.enable = true;
