@@ -2,12 +2,15 @@ model_list:
   - model_name: chat
     litellm_params:
       model: chatgpt/gpt-6.2-sol
+      reasoning_effort: low
   - model_name: chatgpt-only
     litellm_params:
       model: chatgpt/gpt-6.2-sol
+      reasoning_effort: low
   - model_name: openrouter-deepseek
     litellm_params:
       model: openrouter/deepseek/deepseek-v4.1-flash-1017
+      reasoning_effort: low
       api_key: os.environ/OPENROUTER_API_KEY
 
 router_settings:

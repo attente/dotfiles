@@ -233,11 +233,11 @@ in
         provider = "custom:litellm";
         default = "chat";
       };
-      settings.agent.reasoning_effort = "high";
+      settings.agent.reasoning_effort = "low";
       settings.delegation = {
         provider = "custom:litellm";
         model = "chat";
-        reasoning_effort = "high";
+        reasoning_effort = "low";
       };
       # Handoff needs a home channel; /sethome cannot persist it while Hermes is managed.
       settings.platforms.telegram = {
