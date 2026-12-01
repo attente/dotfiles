@@ -1,10 +1,15 @@
 { config, pkgs, ... }:
 let
   configDir = "${config.xdg.configHome}/litellm";
+  bip39English = pkgs.fetchurl {
+    url = "https://raw.githubusercontent.com/bitcoin/bips/master/bip-0039/english.txt";
+    sha256 = "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda";
+  };
   proxyConfig = pkgs.runCommand "litellm-config" { } ''
     mkdir -p "$out"
     cp ${./config.yaml} "$out/config.yaml"
     cp ${./local_detectors.py} "$out/local_detectors.py"
+    cp ${bip39English} "$out/bip39-english.txt"
   '';
   presidioService = role: port: digest: {
     Unit = {

@@ -1,7 +1,11 @@
 """Local Gitleaks scanning and request-wide Presidio placeholders."""
 
 import asyncio
+import hashlib
 import html
+import unicodedata
+from functools import lru_cache
+from pathlib import Path
 import json
 import os
 import re
@@ -14,6 +18,43 @@ from fastapi import HTTPException
 from litellm.integrations.custom_guardrail import CustomGuardrail
 from litellm.litellm_core_utils.core_helpers import get_metadata_variable_name_from_kwargs
 from litellm.proxy.guardrails.guardrail_hooks.presidio import _OPTIONAL_PresidioPIIMasking
+
+
+@lru_cache(maxsize=1)
+def bip39_words():
+    words = Path(__file__).with_name("bip39-english.txt").read_text(encoding="ascii").splitlines()
+    if len(words) != 2048 or len(set(words)) != 2048:
+        raise ValueError("Invalid BIP-39 wordlist")
+    return {word: index for index, word in enumerate(words)}
+
+
+def contains_bip39(text, words):
+    normalized = unicodedata.normalize("NFKD", text).lower()
+    run = []
+    end = 0
+    for match in re.finditer(r"\b[a-z]+\b", normalized):
+        if not normalized[end:match.start()].isspace():
+            run.clear()
+        end = match.end()
+        index = words.get(match.group())
+        if index is None:
+            run.clear()
+            continue
+        run.append(index)
+        if len(run) > 24:
+            del run[0]
+        for length in (12, 15, 18, 21, 24):
+            if len(run) < length:
+                break
+            packed = 0
+            for value in run[-length:]:
+                packed = (packed << 11) | value
+            checksum_bits = length // 3
+            entropy = (packed >> checksum_bits).to_bytes(length * 4 // 3, "big")
+            checksum = hashlib.sha256(entropy).digest()[0] >> (8 - checksum_bits)
+            if packed & ((1 << checksum_bits) - 1) == checksum:
+                return True
+    return False
 
 
 def mask_secrets(text, secret_ids, masked_counts):
@@ -131,6 +172,18 @@ def send_notification(message):
 
 class Gitleaks(CustomGuardrail):
     async def apply_guardrail(self, inputs, request_data, input_type, logging_obj=None):
+        try:
+            words = bip39_words()
+            blocked = any(contains_bip39(text, words) for text in inputs.get("texts", []))
+        except Exception:
+            raise HTTPException(503, "Local BIP-39 scan failed; request not forwarded") from None
+        if blocked:
+            message = "Possible BIP-39 recovery phrase; request not forwarded"
+            try:
+                await asyncio.to_thread(send_notification, message)
+            except Exception:
+                pass
+            raise HTTPException(400, message)
         try:
             secret_ids = count(1)
             masked_counts = Counter()
