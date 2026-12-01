@@ -219,15 +219,17 @@ in
       gateway.enable = true;
       workingDirectory = "/home/william/.hermes/workspace";
       settings.model = {
-        provider = "openrouter";
-        default = "deepseek/deepseek-v4.1-flash-1017";
-        # Clear the stored Codex endpoint so requests use the OpenRouter API.
-        base_url = "";
+        provider = "custom";
+        default = "chat";
+        base_url = "http://127.0.0.1:4000/v1";
+        key_env = "LITELLM_MASTER_KEY";
       };
       settings.agent.reasoning_effort = "high";
       settings.delegation = {
-        provider = "openrouter";
-        model = "deepseek/deepseek-v4.1-flash-1017";
+        provider = "custom";
+        model = "chat";
+        base_url = "http://127.0.0.1:4000/v1";
+        api_key = "\${LITELLM_MASTER_KEY}";
         reasoning_effort = "high";
       };
       # Handoff needs a home channel; /sethome cannot persist it while Hermes is managed.
