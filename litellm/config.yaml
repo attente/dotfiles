@@ -23,6 +23,11 @@ general_settings:
   disable_error_logs: true
 
 guardrails:
+  - guardrail_name: gitleaks
+    litellm_params:
+      guardrail: local_detectors.Gitleaks
+      mode: pre_call
+      default_on: true
   - guardrail_name: local-redaction
     litellm_params:
       guardrail: litellm_content_filter
@@ -36,7 +41,7 @@ guardrails:
           action: MASK
         - pattern_type: regex
           name: CREDENTIAL
-          pattern: '(?i)\b(?:password|passwd|passphrase|api[_ -]?key|access[_ -]?token|refresh[_ -]?token|client[_ -]?secret|secret[_ -]?key|token)["\x27]?\s*[:=]\s*(?:"[^"\r\n]*"|\x27[^\x27\r\n]*\x27|[^\s,;]+)'
+          pattern: '(?i)\b(?:password|passwd|passphrase|api[_ -]?key|access[_ -]?token|refresh[_ -]?token|client[_ -]?secret|secret[_ -]?key|token)["\x27]?\s*[:=]\s*(?!(?:<SECRET_[0-9]+>|"<SECRET_[0-9]+>"|\x27<SECRET_[0-9]+>\x27)(?=$|[\s,;]))(?:"[^"\r\n]*"|\x27[^\x27\r\n]*\x27|[^\s,;]+)'
           action: MASK
         - pattern_type: regex
           name: API_TOKEN
@@ -47,15 +52,15 @@ guardrails:
           pattern: '(?i)\b[a-z][a-z0-9+.-]*://[^\s/@]+:[^\s/@]+@'
           action: MASK
         - pattern_type: prebuilt
-          pattern_name: email
-          action: MASK
-        - pattern_type: prebuilt
-          pattern_name: us_ssn
-          action: MASK
-        - pattern_type: prebuilt
           pattern_name: aws_access_key
           action: MASK
-        - pattern_type: regex
-          name: PHONE
-          pattern: '(?<!\w)(?:\+1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]\d{3}[ .-]\d{4}(?!\w)'
-          action: MASK
+  - guardrail_name: presidio-pii
+    litellm_params:
+      guardrail: local_detectors.ReversiblePresidio
+      mode: pre_call
+      default_on: true
+      output_parse_pii: true
+      mask_response_content: true
+      presidio_language: en
+      presidio_score_thresholds:
+        ALL: 0.5

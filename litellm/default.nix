@@ -1,6 +1,24 @@
 { config, pkgs, ... }:
 let
   configDir = "${config.xdg.configHome}/litellm";
+  proxyConfig = pkgs.runCommand "litellm-config" { } ''
+    mkdir -p "$out"
+    cp ${./config.yaml} "$out/config.yaml"
+    cp ${./local_detectors.py} "$out/local_detectors.py"
+  '';
+  presidioService = role: port: digest: {
+    Unit = {
+      Description = "Local Presidio ${role} for LiteLLM";
+      PartOf = [ "litellm.service" ];
+    };
+    Service = {
+      ExecStart = "${pkgs.podman}/bin/podman run --rm --replace --name litellm-presidio-${role} --publish 127.0.0.1:${port}:3000 ghcr.io/data-privacy-stack/presidio-${role}@sha256:${digest}";
+      ExecStop = "${pkgs.podman}/bin/podman stop --ignore litellm-presidio-${role}";
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+  };
+  presidioUnits = [ "litellm-presidio.service" "litellm-presidio-anonymizer.service" ];
   oauthPython = pkgs.python3.withPackages (ps: [ ps.litellm ps.mcp ]);
   setupKey = pkgs.writeShellApplication {
     name = "litellm-set-openrouter-key";
@@ -21,20 +39,35 @@ let
 in
 {
   home.packages = [ pkgs.litellm setupKey signIn ];
-  xdg.configFile."litellm/config.yaml".source = ./config.yaml;
+  xdg.configFile."litellm/config.yaml".source = "${proxyConfig}/config.yaml";
+
+  systemd.user.services.litellm-presidio = presidioService "analyzer" "15002"
+    "036d2f9b3c274fb36497383acef8f2d5aea528a014801c2c3040fb067990c79c";
+  systemd.user.services.litellm-presidio-anonymizer = presidioService "anonymizer" "15001"
+    "b4d9ec900135c694b84353e03e1abd5127ccdfcd916d32db73002c28f0eaddc7";
 
   systemd.user.services.litellm = {
     Unit = {
       Description = "Local LiteLLM gateway";
       PartOf = [ "graphical-session.target" ];
+      Wants = presidioUnits;
+      After = presidioUnits;
       ConditionPathExists = [ "${configDir}/credentials.env" "${configDir}/chatgpt/auth.json" ];
     };
     Service = {
       Type = "exec";
       UMask = "0077";
-      Environment = [ "CHATGPT_TOKEN_DIR=${configDir}/chatgpt" "LITELLM_LOCAL_MODEL_COST_MAP=True" ];
+      Environment = [
+        "CHATGPT_TOKEN_DIR=${configDir}/chatgpt"
+        "LITELLM_LOCAL_MODEL_COST_MAP=True"
+        "GITLEAKS_BIN=${pkgs.gitleaks}/bin/gitleaks"
+        "NOTIFY_SEND_BIN=${pkgs.libnotify}/bin/notify-send"
+        "DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus"
+        "PRESIDIO_ANALYZER_API_BASE=http://127.0.0.1:15002"
+        "PRESIDIO_ANONYMIZER_API_BASE=http://127.0.0.1:15001"
+      ];
       EnvironmentFile = "${configDir}/credentials.env";
-      ExecStart = "${pkgs.litellm}/bin/litellm --config ${./config.yaml} --host 127.0.0.1 --port 4000 --num_workers 1";
+      ExecStart = "${pkgs.litellm}/bin/litellm --config ${proxyConfig}/config.yaml --host 127.0.0.1 --port 4000 --num_workers 1";
       Restart = "on-failure";
       RestartSec = 5;
     };

@@ -29,11 +29,23 @@ A rate-limited deployment goes into cooldown; the configured interval is five mi
 OpenRouter spending is not capped by this service; set a limit on that key in OpenRouter.
 If your plan does not support the configured ChatGPT model, change the `chatgpt/` model in `config.yaml`.
 
-The default-on local pre-call filter substitutes text placeholders for recognized credential formats and some structured PII.
-It does not reliably identify names, addresses, unlabeled passwords, or secrets in files, images, or untested payload fields.
-It is not a guarantee against data leakage: do not send real secrets or use the gateway as a privacy boundary for untrusted clients.
+The default-on pre-call guardrails apply the built-in regex filter, Gitleaks' default secret rules, and Presidio's English PII recognizers to extracted request text.
+All scanning is local: Gitleaks findings stay in memory, and the digest-pinned Presidio analyzer and anonymizer run in rootless Podman on `127.0.0.1:15002` and `127.0.0.1:15001` respectively.
+Podman downloads the images on first use; requests that encounter scanner errors receive HTTP 503 rather than being forwarded unscanned.
+
+Presidio masks PII with request-scoped placeholders such as `<PERSON_1>` and `<EMAIL_ADDRESS_2>`.
+LiteLLM restores exact placeholders echoed in the response, including streamed text on `/v1/chat/completions` and `/v1/responses`.
+If the model omits or changes a placeholder, the original is not restored.
+Gitleaks uses numbered placeholders such as `<SECRET_1>` and `<SECRET_2>`, restarting at 1 for each request.
+Gitleaks and regex detections run before Presidio and remain irreversible.
+The gateway sends a local desktop notification after a successful scan that masks something.
+The notification groups counts by detector and type: Gitleaks rule ID, LiteLLM regex label, or Presidio entity type.
+It never includes the matched values or prompt text.
+Notifications are limited to one per 10 seconds; suppressed notifications are not queued.
+Names and other PII can still be missed, as can unlabeled passwords, files, images, and payload fields the proxy does not extract.
+Do not send real secrets or use the gateway as a privacy boundary for untrusted clients.
 
 ```bash
 systemctl --user status litellm.service
-journalctl --user -u litellm.service -n 40 --no-pager
+journalctl --user -u litellm.service -u 'litellm-presidio*' -n 40 --no-pager
 ```
