@@ -1,6 +1,7 @@
 """Local Gitleaks scanning and request-wide Presidio placeholders."""
 
 import asyncio
+import html
 import json
 import os
 import re
@@ -71,7 +72,25 @@ def replace_spans(text, spans, replacement):
 _last_notification = float("-inf")
 
 
-def redaction_notice(request_data):
+def redacted_sentences(texts, markers, has_secrets):
+    patterns = [re.escape(marker) for marker in markers]
+    if has_secrets:
+        patterns.append(r"<SECRET_[0-9]+>")
+    if not patterns:
+        return []
+    mask = re.compile("|".join(patterns))
+    previews = []
+    for text in texts:
+        for sentence in re.split(r"(?<=[.!?])[^\S\n]+|\n+", text):
+            if mask.search(sentence):
+                if len(previews) == 6:
+                    return previews + ["(More affected sentences omitted.)"]
+                preview = sentence.strip()
+                previews.append(html.escape(preview[:240] + ("..." if len(preview) > 240 else "")))
+    return previews
+
+
+def redaction_notice(request_data, texts):
     global _last_notification
     metadata_key = get_metadata_variable_name_from_kwargs(request_data)
     metadata = request_data.get(metadata_key) or {}
@@ -94,6 +113,11 @@ def redaction_notice(request_data):
     if not lines or monotonic() - _last_notification < 10:
         return None
     _last_notification = monotonic()
+    markers = set(pii_tokens)
+    markers.update(f"<{kind.upper()}>" for kind, total in buckets["local-redaction"].items() if total > 0)
+    previews = redacted_sentences(texts, markers, bool(buckets["gitleaks"]))
+    if previews:
+        lines.extend(["", *(f"- {preview}" for preview in previews)])
     return "\n".join(lines)
 
 
@@ -200,7 +224,7 @@ class ReversiblePresidio(_OPTIONAL_PresidioPIIMasking):
             raise HTTPException(503, "Local PII scan failed; request not forwarded") from None
         if input_type == "request":
             try:
-                message = redaction_notice(request_data)
+                message = redaction_notice(request_data, result.get("texts", []))
                 if message:
                     await asyncio.to_thread(send_notification, message)
             except Exception:
