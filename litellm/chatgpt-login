@@ -1,0 +1,3 @@
+umask 077
+export LITELLM_LOCAL_MODEL_COST_MAP=True
+exec python -c 'from litellm.llms.chatgpt.authenticator import Authenticator; Authenticator().get_access_token()'

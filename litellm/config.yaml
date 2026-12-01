@@ -1,0 +1,61 @@
+model_list:
+  - model_name: chat
+    litellm_params:
+      model: chatgpt/gpt-6.1-sol
+  - model_name: openrouter-backup
+    litellm_params:
+      model: openrouter/openai/gpt-5.4
+      api_key: os.environ/OPENROUTER_API_KEY
+
+router_settings:
+  fallbacks:
+    - chat: [openrouter-backup]
+  num_retries: 0
+  cooldown_time: 300
+
+litellm_settings:
+  turn_off_message_logging: true
+  redact_messages_in_exceptions: true
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  disable_spend_logs: true
+  disable_error_logs: true
+
+guardrails:
+  - guardrail_name: local-redaction
+    litellm_params:
+      guardrail: litellm_content_filter
+      mode: pre_call
+      default_on: true
+      pattern_redaction_format: '<{pattern_name}>'
+      patterns:
+        - pattern_type: regex
+          name: PRIVATE_KEY
+          pattern: '-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----'
+          action: MASK
+        - pattern_type: regex
+          name: CREDENTIAL
+          pattern: '(?i)\b(?:password|passwd|passphrase|api[_ -]?key|access[_ -]?token|refresh[_ -]?token|client[_ -]?secret|secret[_ -]?key|token)["\x27]?\s*[:=]\s*(?:"[^"\r\n]*"|\x27[^\x27\r\n]*\x27|[^\s,;]+)'
+          action: MASK
+        - pattern_type: regex
+          name: API_TOKEN
+          pattern: '(?i)\b(?:bearer\s+[a-z0-9._~+/-]+=*|(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-)[a-z0-9_-]{12,})\b'
+          action: MASK
+        - pattern_type: regex
+          name: URL_CREDENTIAL
+          pattern: '(?i)\b[a-z][a-z0-9+.-]*://[^\s/@]+:[^\s/@]+@'
+          action: MASK
+        - pattern_type: prebuilt
+          pattern_name: email
+          action: MASK
+        - pattern_type: prebuilt
+          pattern_name: us_ssn
+          action: MASK
+        - pattern_type: prebuilt
+          pattern_name: aws_access_key
+          action: MASK
+        - pattern_type: regex
+          name: PHONE
+          pattern: '(?<!\w)(?:\+1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]\d{3}[ .-]\d{4}(?!\w)'
+          action: MASK

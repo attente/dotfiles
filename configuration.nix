@@ -164,7 +164,7 @@ in
   ];
 
   home-manager.users.william = {
-    imports = [ inputs.hermes-agent.homeManagerModules.default ];
+    imports = [ inputs.hermes-agent.homeManagerModules.default ./litellm ];
 
     programs.home-manager.enable = true;
     programs.hermes-agent.enable = true;

@@ -1,0 +1,18 @@
+umask 077
+mkdir -p -- "$LITELLM_CONFIG_DIR"
+cd -- "$LITELLM_CONFIG_DIR"
+IFS= read -rsp 'OpenRouter API key: ' key
+printf '\n' >&2
+if [[ ! $key =~ ^sk-or-[a-zA-Z0-9_-]+$ ]]; then
+  printf 'Expected an OpenRouter key starting with sk-or-.\n' >&2
+  exit 1
+fi
+master=$(grep -s '^LITELLM_MASTER_KEY=sk-[0-9a-f]\{64\}$' credentials.env || true)
+if [[ -z $master ]]; then
+  random_key=$(openssl rand -hex 32)
+  master="LITELLM_MASTER_KEY=sk-$random_key"
+fi
+tmp=$(mktemp .credentials.XXXXXXXX)
+trap 'rm -f -- "$tmp"' EXIT
+printf 'OPENROUTER_API_KEY=%s\n%s\n' "$key" "$master" > "$tmp"
+mv -f -- "$tmp" credentials.env
