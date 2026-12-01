@@ -68,7 +68,20 @@ stop() {
     exit 0
   fi
 
-  text=$(whisper-cli -m "$model" -f "$audio_file" -l en -nt -np 2>/dev/null \
+  # The ROCm backend occasionally hangs in the GPU driver, so bound the run
+  # time and fall back to CPU if the GPU attempt fails or times out.
+  log_file="$state_dir/whisper.log"
+  if ! raw=$(timeout -k 2 "${DICTATE_TIMEOUT:-20}" \
+      whisper-cli -m "$model" -f "$audio_file" -l en -nt -np 2>"$log_file"); then
+    notify-send -t 3000 dictate "GPU transcription failed, retrying on CPU" || true
+    raw=$(timeout -k 2 60 \
+      whisper-cli -ng -m "$model" -f "$audio_file" -l en -nt -np 2>>"$log_file") || {
+      notify-send -u critical dictate "Transcription failed, see $log_file" || true
+      rm -f "$audio_file" "$source_file" "$mute_file"
+      exit 1
+    }
+  fi
+  text=$(printf '%s' "$raw" \
     | tr '\n' ' ' \
     | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
 
