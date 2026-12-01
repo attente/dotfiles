@@ -218,18 +218,25 @@ in
       enable = true;
       gateway.enable = true;
       workingDirectory = "/home/william/.hermes/workspace";
-      settings.model = {
-        provider = "custom";
-        default = "chat";
-        base_url = "http://127.0.0.1:4000/v1";
+      settings.providers.litellm = {
+        api = "http://127.0.0.1:4000/v1";
         key_env = "LITELLM_MASTER_KEY";
+        transport = "codex_responses";
+        default_model = "chat";
+        models = {
+          chat = { };
+          chatgpt-only = { };
+          openrouter-deepseek = { };
+        };
+      };
+      settings.model = {
+        provider = "custom:litellm";
+        default = "chat";
       };
       settings.agent.reasoning_effort = "high";
       settings.delegation = {
-        provider = "custom";
+        provider = "custom:litellm";
         model = "chat";
-        base_url = "http://127.0.0.1:4000/v1";
-        api_key = "\${LITELLM_MASTER_KEY}";
         reasoning_effort = "high";
       };
       # Handoff needs a home channel; /sethome cannot persist it while Hermes is managed.

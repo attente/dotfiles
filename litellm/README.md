@@ -24,7 +24,17 @@ Edit `litellm/config.yaml` in the repository and rebuild to change the managed c
 
 ## Routing and privacy limits
 
-`chat` prefers ChatGPT Codex OAuth and uses paid OpenRouter on eligible failures, not just quota exhaustion.
+Select a model alias in your client without rebuilding or restarting LiteLLM:
+
+| Alias | Route | Reasoning effort |
+| --- | --- | --- |
+| `chat` | GPT-6.2 Sol via ChatGPT Codex OAuth, then paid DeepSeek V4.1 Flash 1017 on OpenRouter | `low`, `high`, `max` work across both routes |
+| `chatgpt-only` | GPT-6.2 Sol via ChatGPT Codex OAuth, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max` |
+| `openrouter-deepseek` | Paid DeepSeek V4.1 Flash 1017 on OpenRouter | `none`, `low`, `high`, `max` |
+
+In Pi, use `/model` and `/thinking` (`off` sends `none` on the DeepSeek route).
+In Hermes, use `/model` and `/reasoning`.
+`chat` falls back on eligible failures, not just quota exhaustion.
 A rate-limited deployment goes into cooldown; the configured interval is five minutes, not a prediction of the subscription's usage reset.
 OpenRouter spending is not capped by this service; set a limit on that key in OpenRouter.
 If your plan does not support the configured ChatGPT model, change the `chatgpt/` model in `config.yaml`.
