@@ -24,6 +24,12 @@ let
     };
   };
   presidioUnits = [ "litellm-presidio.service" "litellm-presidio-anonymizer.service" ];
+  # Upstream 1.102.1 re-raises transport errors mid-stream instead of raising
+  # MidStreamFallbackError, so router fallbacks never fire when the ChatGPT
+  # backend drops a Responses stream. See midstream-fallback.patch.
+  litellm = pkgs.litellm.overridePythonAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./midstream-fallback.patch ];
+  });
   oauthPython = pkgs.python3.withPackages (ps: [ ps.litellm ps.mcp ]);
   setupKey = pkgs.writeShellApplication {
     name = "litellm-set-openrouter-key";
@@ -43,7 +49,7 @@ let
   };
 in
 {
-  home.packages = [ pkgs.litellm setupKey signIn ];
+  home.packages = [ litellm setupKey signIn ];
   xdg.configFile."litellm/config.yaml".source = "${proxyConfig}/config.yaml";
 
   systemd.user.services.litellm-presidio = presidioService "analyzer" "15002"
@@ -72,7 +78,7 @@ in
         "PRESIDIO_ANONYMIZER_API_BASE=http://127.0.0.1:15001"
       ];
       EnvironmentFile = "${configDir}/credentials.env";
-      ExecStart = "${pkgs.litellm}/bin/litellm --config ${proxyConfig}/config.yaml --host 127.0.0.1 --port 4000 --num_workers 1";
+      ExecStart = "${litellm}/bin/litellm --config ${proxyConfig}/config.yaml --host 127.0.0.1 --port 4000 --num_workers 1";
       Restart = "on-failure";
       RestartSec = 5;
     };

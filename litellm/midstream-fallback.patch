@@ -1,0 +1,43 @@
+--- a/litellm/responses/streaming_iterator.py
++++ b/litellm/responses/streaming_iterator.py
+@@ -868,6 +868,24 @@
+                     sse = await self.stream_iterator.__anext__()
+                 except StopAsyncIteration:
+                     self.finished = True
++                    if self.completed_response is None:
++                        _ended_early: Final = litellm.APIConnectionError(
++                            message=(
++                                f"{self.custom_llm_provider or 'provider'} closed the responses stream "
++                                "before any terminal event (response.completed, response.incomplete "
++                                "or response.failed)"
++                            ),
++                            llm_provider=self.custom_llm_provider or "",
++                            model=self.model or "",
++                        )
++                        raise MidStreamFallbackError(
++                            message=str(_ended_early),
++                            model=self.model or "",
++                            llm_provider=self.custom_llm_provider or "",
++                            original_exception=_ended_early,
++                            generated_content=self._generated_content,
++                            is_pre_first_chunk=not self._yielded_first_chunk,
++                        ) from _ended_early
+                     raise StopAsyncIteration
+ 
+                 self._check_max_streaming_duration()
+@@ -893,7 +911,14 @@
+             self.finished = True
+             if self.completed_response is None:
+                 self._handle_failure(e)
+-                raise
++                raise MidStreamFallbackError(
++                    message=str(e),
++                    model=self.model or "",
++                    llm_provider=self.custom_llm_provider or "",
++                    original_exception=e,
++                    generated_content=self._generated_content,
++                    is_pre_first_chunk=not self._yielded_first_chunk,
++                ) from e
+             raise StopAsyncIteration from e
+         except httpx.HTTPError as e:
+             # Handle HTTP errors
