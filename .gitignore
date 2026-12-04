@@ -1,2 +1,3 @@
 nvim/init.lua
 nvim/init.vim
+__pycache__/
