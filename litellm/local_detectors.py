@@ -201,6 +201,15 @@ class Gitleaks(CustomGuardrail):
         return {**inputs, "texts": texts}
 
 
+_DURATION = re.compile(
+    r"(?:[0-9]+(?:\.[0-9]+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+    r"[ -]+(?:milliseconds?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)",
+    re.IGNORECASE,
+)
+_DURATION_BEFORE = re.compile(r"\b(?:in|within)\s+$", re.IGNORECASE)
+_DURATION_AFTER = re.compile(r"\s+(?:ago|later|before|after|from\s+now)\b", re.IGNORECASE)
+
+
 class ReversiblePresidio(_OPTIONAL_PresidioPIIMasking):
     async def async_post_call_streaming_iterator_hook(self, user_api_key_dict, response, request_data):
         tokens = (request_data.get("metadata") or {}).get("pii_tokens", {})
@@ -296,7 +305,16 @@ class ReversiblePresidio(_OPTIONAL_PresidioPIIMasking):
             request_data["metadata"] = {}
         tokens = request_data["metadata"].setdefault("pii_tokens", {})
         spans = merge_spans([
-            (item["start"], item["end"], item["entity_type"]) for item in analyze_results
+            (start, end, label)
+            for item in analyze_results
+            for start, end, label in [(item["start"], item["end"], item["entity_type"])]
+            # Relative dates may be split so that the cue is outside the hit.
+            if not (
+                label == "DATE_TIME"
+                and _DURATION.fullmatch(text[start:end])
+                and not _DURATION_BEFORE.search(text[:start])
+                and not _DURATION_AFTER.match(text, end)
+            )
         ])
 
         def replacement(start, end, label):
