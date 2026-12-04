@@ -72,6 +72,18 @@ tooltip label {
   color: #f07070;
 }
 
+.temperature-group {
+  margin-right: 16px;
+  font-weight: bolder;
+}
+
+.temperature-reading.unavailable { color: #b0b0b0; }
+.temperature-reading.cool { color: #a5e8f5; }
+.temperature-reading.mild { color: #a6e3a1; }
+.temperature-reading.warm { color: #f5df80; }
+.temperature-reading.hot { color: #f0a050; }
+.temperature-reading.critical { color: #f07070; }
+
 .sink-volume,
 .source-volume {
   font-weight: bolder;

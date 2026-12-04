@@ -1137,6 +1137,13 @@ in
       colorScheme = "dark";
     };
 
+    xdg.dataFile = {
+      "icons/hicolor/16x16/devices/cpu-symbolic.svg".source =
+        "${pkgs.papirus-icon-theme}/share/icons/Papirus/16x16/symbolic-up-to-20/devices/cpu-symbolic.svg";
+      "icons/hicolor/16x16/devices/freon-gpu-temperature-symbolic.svg".source =
+        "${pkgs.papirus-icon-theme}/share/icons/Papirus/16x16/symbolic-up-to-20/status/freon-gpu-temperature-symbolic.svg";
+    };
+
     xdg.configFile = {
       "gtk-4.0/settings.ini".force = true;
       "eww/scripts/package.json".source = ./eww/scripts/package.json;

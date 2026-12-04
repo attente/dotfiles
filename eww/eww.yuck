@@ -23,6 +23,41 @@
   :interval "5m"
   `python3 ~/.config/eww/scripts/weather.py`)
 
+(defpoll temperatures
+  :initial `{"cpu":{"celsius":-1,"text":"--"},"gpu":{"celsius":-1,"text":"--"}}`
+  :interval "5s"
+  `temperature() {
+    preferred=-1
+    first=-1
+    for hwmon in /sys/class/hwmon/hwmon*; do
+      [ -r "$hwmon/name" ] && read -r driver < "$hwmon/name" || continue
+      case "$1:$driver" in
+        cpu:k10temp|cpu:coretemp|gpu:amdgpu|gpu:xe|gpu:i915|gpu:nouveau) ;;
+        *) continue ;;
+      esac
+      for input in "$hwmon"/temp[0-9]*_input; do
+        [ -r "$input" ] && read -r value < "$input" || continue
+        case "$value" in ""|*[!0-9]*) continue ;; esac
+        [ "$value" -gt 0 ] || continue
+        label=$(cat "$hwmon/$(basename "$input" _input)_label" 2>/dev/null)
+        case "$1:$label" in
+          cpu:Tccd*|cpu:Core*|gpu:junction) if [ "$value" -gt "$preferred" ]; then preferred=$value; fi ;;
+        esac
+        if [ "$first" -lt 0 ]; then
+          case "$(basename "$input")" in temp1_input) first=$value ;; esac
+        fi
+      done
+    done
+    if [ "$preferred" -ge 0 ]; then value=$preferred; else value=$first; fi
+    if [ "$value" -lt 0 ]; then
+      printf '%s' '{"celsius":-1,"text":"--"}'
+      return
+    fi
+    celsius=$(((value + 500) / 1000))
+    printf '{"celsius":%s,"text":"%s\\302\\260C"}' "$celsius" "$celsius"
+  }
+  printf '{"cpu":%s,"gpu":%s}' "$(temperature cpu)" "$(temperature gpu)"`)
+
 (deflisten volume-level "sh ~/.config/eww/scripts/volume.sh")
 (deflisten workspace-list "bun ~/.config/eww/scripts/workspaces.ts")
 
@@ -69,6 +104,7 @@
       :halign "end"
       :space-evenly false
       (idle-inhibit)
+      (temperature-group)
       (volume)
       (battery)
       (weather-indicator)
@@ -127,6 +163,28 @@
     (image
       :icon {idle-inhibited ? "changes-allow-symbolic" : "changes-prevent-symbolic"}
       :icon-size "button")))
+
+(defwidget temperature-group []
+  (box
+    :class "temperature-group"
+    :valign "center"
+    :space-evenly false
+    :spacing 8
+    (temperature-reading :icon "cpu-symbolic" :sensor "CPU" :detail "hottest ccd" :cool 45 :mild 60 :warm 75 :hot 85 :reading {temperatures.cpu})
+    (temperature-reading :icon "freon-gpu-temperature-symbolic" :sensor "GPU" :detail "junction" :cool 55 :mild 70 :warm 85 :hot 100 :reading {temperatures.gpu})))
+
+(defwidget temperature-reading [icon sensor detail cool mild warm hot reading]
+  (box
+    :class "temperature-reading ${reading.celsius < 0 ? "unavailable" :
+      reading.celsius < cool ? "cool" :
+      reading.celsius < mild ? "mild" :
+      reading.celsius < warm ? "warm" :
+      reading.celsius < hot ? "hot" : "critical"}"
+    :tooltip "${sensor} temperature (${detail})"
+    :space-evenly false
+    :spacing 4
+    (image :icon icon :icon-size "button")
+    (label :text {reading.text})))
 
 (defwidget volume []
   (box
