@@ -1,0 +1,48 @@
+--- a/litellm/proxy/proxy_server.py
++++ b/litellm/proxy/proxy_server.py
+@@ -9023,6 +9023,8 @@
+     request: Request | None = None,
+ ):
+     verbose_proxy_logger.debug("inside generator")
++    is_responses = request is not None and request.url.path.rstrip("/").endswith("/responses")
++    next_sequence = 0
+     stream_completed = False
+     client_disconnected = False
+     try:
+@@ -9088,6 +9090,20 @@
+                 yield ": ping\n\n"
+                 continue
+             chunk = cast(Any, item)  # cast-ok: sentinel already handled above, item is a real chunk here
++            if is_responses:
++                event = chunk
++                if isinstance(chunk, (bytes, str)):
++                    # Some Responses providers already serialize their SSE events.
++                    wire = chunk.decode(errors="replace") if isinstance(chunk, bytes) else chunk
++                    event = None
++                    for line in wire.splitlines():
++                        if line.startswith("data:"):
++                            try:
++                                event = json.loads(line[5:])
++                            except ValueError:
++                                continue
++                seq = event.get("sequence_number") if isinstance(event, dict) else getattr(event, "sequence_number", None)
++                if isinstance(seq, int): next_sequence = max(next_sequence, seq + 1)
+             if needs_per_chunk_hook:
+                 ### CALL HOOKS ### - modify outgoing data
+                 chunk, _str_so_far = await _apply_streaming_chunk_hooks(
+@@ -9236,7 +9252,14 @@
+             param=getattr(e, "param", "None"),
+             code=getattr(e, "status_code", 500),
+         )
+-        error_returned: Final = json.dumps({"error": proxy_exception.to_dict()})
++        error = proxy_exception.to_dict()
++        payload: dict[str, Any] = {"error": error}
++        if is_responses:
++            payload.update(
++                type="error", sequence_number=next_sequence,
++                message=error["message"], code=error.get("code"), param=error.get("param"),
++            )
++        error_returned: Final = json.dumps(payload)
+         stream_completed = True
+         yield f"data: {error_returned}\n\n"
+     finally:

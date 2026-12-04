@@ -28,7 +28,10 @@ let
   # MidStreamFallbackError, so router fallbacks never fire when the ChatGPT
   # backend drops a Responses stream. See midstream-fallback.patch.
   litellm = pkgs.litellm.overridePythonAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ./midstream-fallback.patch ];
+    patches = (old.patches or [ ]) ++ [
+      ./midstream-fallback.patch
+      ./responses-stream-error.patch
+    ];
   });
   oauthPython = pkgs.python3.withPackages (ps: [ ps.litellm ps.mcp ]);
   setupKey = pkgs.writeShellApplication {
