@@ -72,3 +72,7 @@ guardrails:
       presidio_language: en
       presidio_score_thresholds:
         ALL: 0.5
+      # URLs are readable, and the URL_CREDENTIAL regex still masks
+      # credentials embedded in them.
+      presidio_entities_deny_list:
+        - URL
