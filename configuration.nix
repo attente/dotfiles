@@ -1046,6 +1046,7 @@ in
                   function()
                     hl.exec_cmd("awww-daemon && awww img ~/.william/wallpapers/default.jpg")
                     hl.exec_cmd("fcitx5")
+                    hl.exec_cmd("audio-output resume")
                   end
                 '')
               ];

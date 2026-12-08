@@ -196,12 +196,15 @@
           jq(volume-level, ".sink.volume") >= 90 ? "critical" :
           jq(volume-level, ".sink.volume") >= 70 ? "high" : "normal"}"
         :halign "end"
+        :tooltip "Left-click: mute. Right-click: switch speakers/headphones."
         :onclick "pactl set-sink-mute @DEFAULT_SINK@ toggle && pactl set-sink-volume @DEFAULT_SINK@ 80%"
+        :onrightclick "audio-output toggle"
         (box
           :space-evenly false
           :spacing 4
           (image
-            :icon {jq(volume-level, ".sink.muted") ? "audio-volume-muted-symbolic" :
+            :icon {jq(volume-level, ".sink.headphones") ? "audio-headphones-symbolic" :
+              jq(volume-level, ".sink.muted") ? "audio-volume-muted-symbolic" :
               jq(volume-level, ".sink.volume") <= 10 ? "audio-volume-low-symbolic" :
               jq(volume-level, ".sink.volume") <= 50 ? "audio-volume-medium-symbolic" :
                                                        "audio-volume-high-symbolic"}

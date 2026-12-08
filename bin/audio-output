@@ -1,0 +1,115 @@
+#!/bin/sh
+# Switch the analog card between headphones (rear green Line Out) and
+# speakers (optical S/PDIF).
+# Usage: audio-output [toggle|speakers|headphones|resume]  (default: toggle)
+
+state_dir=${XDG_STATE_HOME:-$HOME/.local/state}
+state_file=$state_dir/audio-output
+
+find_card() {
+  pactl list cards 2>/dev/null | awk '
+    /^[[:space:]]*Name: / {
+      if (name != "" && analog && iec) { print name; exit }
+      name = $2; analog = 0; iec = 0
+    }
+    index($0, "output:analog-stereo+input:analog-stereo:") { analog = 1 }
+    index($0, "output:iec958-stereo+input:analog-stereo:") { iec = 1 }
+    END { if (name != "" && analog && iec) print name }'
+}
+
+# At login PipeWire may not have published the card yet, so retry for resume.
+card=$(find_card)
+tries=0
+while [ -z "$card" ] && [ "$1" = resume ] && [ "$tries" -lt 50 ]; do
+  sleep 0.2
+  tries=$((tries + 1))
+  card=$(find_card)
+done
+
+if [ -z "$card" ]; then
+  [ "$1" = resume ] ||
+    notify-send -t 3000 "Audio output" "Could not find the analog/optical audio card"
+  exit 1
+fi
+
+suffix=${card#alsa_card.}
+prefix="alsa_output.$suffix."
+analog_profile="output:analog-stereo+input:analog-stereo"
+speaker_profile="output:iec958-stereo+input:analog-stereo"
+analog_port=analog-output-lineout
+
+find_sink() {
+  # $1: sink name suffix pattern
+  pactl list sinks short 2>/dev/null |
+    awk -v p="$prefix" -v s="$1" 'index($2, p) == 1 && index($2, s) { print $2; exit }'
+}
+
+current_mode() {
+  sink=$(pactl get-default-sink 2>/dev/null)
+  case "$sink" in
+    *iec958-stereo*) echo speakers ;;
+    *analog-stereo*) echo headphones ;;
+    *) cat "$state_file" 2>/dev/null || echo headphones ;;
+  esac
+}
+
+case "${1:-toggle}" in
+  speakers) target=speakers ;;
+  headphones) target=headphones ;;
+  resume)
+    target=$(cat "$state_file" 2>/dev/null)
+    case "$target" in
+      speakers | headphones) ;;
+      *) target=headphones ;;
+    esac
+    ;;
+  *)
+    case "$(current_mode)" in
+      speakers) target=headphones ;;
+      *) target=speakers ;;
+    esac
+    ;;
+esac
+
+if [ "$target" = headphones ]; then
+  profile=$analog_profile
+  sink_suffix=.analog-stereo
+else
+  profile=$speaker_profile
+  sink_suffix=.iec958-stereo
+fi
+
+pactl set-card-profile "$card" "$profile" || exit 1
+
+# The sink is recreated by the profile change; wait for it to appear.
+i=0
+while :; do
+  sink=$(find_sink "$sink_suffix")
+  [ -n "$sink" ] && break
+  i=$((i + 1))
+  [ "$i" -ge 50 ] && break
+  sleep 0.1
+done
+
+if [ -z "$sink" ]; then
+  [ "$1" = resume ] ||
+    notify-send -t 3000 "Audio output" "The $target sink did not appear"
+  exit 1
+fi
+
+if [ "$target" = headphones ]; then
+  pactl set-sink-port "$sink" "$analog_port" || exit 1
+fi
+
+pactl set-default-sink "$sink"
+# Force the runtime default too: WirePlumber can demote the analog card, so set
+# the runtime metadata directly instead of relying on set-default-sink alone.
+pw-metadata -n default 0 default.audio.sink "{\"name\":\"$sink\"}" Spa:String:JSON >/dev/null 2>&1
+
+# Move any already-playing streams to the new sink.
+for id in $(pactl list short sink-inputs 2>/dev/null | awk '{ print $1 }'); do
+  pactl move-sink-input "$id" "$sink" >/dev/null 2>&1
+done
+
+mkdir -p "$state_dir"
+printf '%s\n' "$target" >"$state_file"

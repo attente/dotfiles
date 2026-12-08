@@ -32,6 +32,15 @@ state_for() {
   printf '%s:%s' "$muted" "$(percent_from_decimal "$raw")"
 }
 
+sink_port() {
+  sink=$(pactl get-default-sink 2>/dev/null) || return
+  [ -n "$sink" ] || return
+
+  pactl list sinks 2>/dev/null | awk -v name="Name: $sink" '
+    $0 ~ name { found = 1 }
+    found && /Active Port:/ { print $3; exit }'
+}
+
 volume() {
   SINK_STATE=$(state_for @DEFAULT_AUDIO_SINK@)
   SOURCE_STATE=$(state_for @DEFAULT_AUDIO_SOURCE@)
@@ -40,9 +49,16 @@ volume() {
   SINK_VOLUME=${SINK_STATE#*:}
   SOURCE_MUTED=${SOURCE_STATE%%:*}
   SOURCE_VOLUME=${SOURCE_STATE#*:}
+  SINK_PORT=$(sink_port)
+  SINK_NAME=$(pactl get-default-sink 2>/dev/null)
 
-  printf '{"sink":{"muted":%s,"volume":%s},"source":{"muted":%s,"volume":%s}}\n' \
-    "$SINK_MUTED" "$SINK_VOLUME" "$SOURCE_MUTED" "$SOURCE_VOLUME"
+  case "$SINK_NAME" in
+    *analog-stereo) SINK_HEADPHONES=true ;;
+    *) SINK_HEADPHONES=false ;;
+  esac
+
+  printf '{"sink":{"muted":%s,"volume":%s,"port":"%s","headphones":%s},"source":{"muted":%s,"volume":%s}}\n' \
+    "$SINK_MUTED" "$SINK_VOLUME" "$SINK_PORT" "$SINK_HEADPHONES" "$SOURCE_MUTED" "$SOURCE_VOLUME"
 }
 
 VOLUME=$(volume)
