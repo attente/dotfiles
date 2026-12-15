@@ -1030,11 +1030,13 @@ in
               gaps_in = 20;
             }
             # Drop gaps on maximized windows so they fill the monitor, but keep
-            # the border and rounding so focused maximized windows stay framed.
+            # the border so focused maximized windows stay framed. Keep corners
+            # square since they are flush against the screen edge.
             {
               workspace = "f[1]";
               gaps_out = 0;
               gaps_in = 0;
+              no_rounding = true;
             }
           ];
 
