@@ -1,28 +1,82 @@
 model_list:
+  # Default route: sol at low effort, falling back to paid DeepSeek.
   - model_name: default
     litellm_params:
       model: chatgpt/gpt-6.2-sol
       reasoning_effort: low
+
+  # GPT-6.2 Sol via the ChatGPT subscription, every supported effort.
   - model_name: chatgpt-gpt-6.2-sol-low
     litellm_params:
       model: chatgpt/gpt-6.2-sol
       reasoning_effort: low
+  - model_name: chatgpt-gpt-6.2-sol-medium
+    litellm_params:
+      model: chatgpt/gpt-6.2-sol
+      reasoning_effort: medium
   - model_name: chatgpt-gpt-6.2-sol-high
     litellm_params:
       model: chatgpt/gpt-6.2-sol
       reasoning_effort: high
+  - model_name: chatgpt-gpt-6.2-sol-xhigh
+    litellm_params:
+      model: chatgpt/gpt-6.2-sol
+      reasoning_effort: xhigh
+  - model_name: chatgpt-gpt-6.2-sol-max
+    litellm_params:
+      model: chatgpt/gpt-6.2-sol
+      reasoning_effort: max
+
+  # GPT-6.2 Astra via the ChatGPT subscription, the experiment judge.
+  - model_name: chatgpt-gpt-6.2-astra-low
+    litellm_params:
+      model: chatgpt/gpt-6.2-astra
+      reasoning_effort: low
+  - model_name: chatgpt-gpt-6.2-astra-medium
+    litellm_params:
+      model: chatgpt/gpt-6.2-astra
+      reasoning_effort: medium
   - model_name: chatgpt-gpt-6.2-astra-high
     litellm_params:
       model: chatgpt/gpt-6.2-astra
       reasoning_effort: high
+  - model_name: chatgpt-gpt-6.2-astra-xhigh
+    litellm_params:
+      model: chatgpt/gpt-6.2-astra
+      reasoning_effort: xhigh
+  - model_name: chatgpt-gpt-6.2-astra-max
+    litellm_params:
+      model: chatgpt/gpt-6.2-astra
+      reasoning_effort: max
+
+  # DeepSeek V4.1 Flash 1214 on OpenRouter. It publishes none, low, high and
+  # max, with no medium, and defaults to high.
+  - model_name: openrouter-deepseek-v4.1-flash-1214-none
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4.1-flash-1214
+      reasoning_effort: none
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: openrouter-deepseek-v4.1-flash-1214-low
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4.1-flash-1214
+      reasoning_effort: low
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: openrouter-deepseek-v4.1-flash-1214-high
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4.1-flash-1214
+      reasoning_effort: high
+      api_key: os.environ/OPENROUTER_API_KEY
+  - model_name: openrouter-deepseek-v4.1-flash-1214-max
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4.1-flash-1214
+      reasoning_effort: max
+      api_key: os.environ/OPENROUTER_API_KEY
+
+  # DeepSeek V4.1 Flash 1017, the paid fallback for the default route.
   - model_name: openrouter-deepseek-v4.1-flash-1017-low
     litellm_params:
       model: openrouter/deepseek/deepseek-v4.1-flash-1017
       reasoning_effort: low
-      api_key: os.environ/OPENROUTER_API_KEY
-  - model_name: openrouter-deepseek-v4.1-flash-1214
-    litellm_params:
-      model: openrouter/deepseek/deepseek-v4.1-flash-1214
       api_key: os.environ/OPENROUTER_API_KEY
 
 router_settings:

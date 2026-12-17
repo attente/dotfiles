@@ -29,13 +29,14 @@ Select a model alias in your client without rebuilding or restarting LiteLLM:
 | Alias | Route | Reasoning effort |
 | --- | --- | --- |
 | `default` | GPT-6.2 Sol via ChatGPT Codex OAuth, then paid DeepSeek V4.1 Flash 1017 on OpenRouter | `low`, `high`, `max` work across both routes |
-| `chatgpt-gpt-6.2-sol-low` | GPT-6.2 Sol via ChatGPT Codex OAuth, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max` |
-| `chatgpt-gpt-6.2-sol-high` | GPT-6.2 Sol at high effort, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max` |
-| `chatgpt-gpt-6.2-astra-high` | GPT-6.2 Astra at high effort, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max` |
-| `openrouter-deepseek-v4.1-flash-1017-low` | Paid DeepSeek V4.1 Flash 1017 on OpenRouter | `none`, `low`, `high`, `max` |
-| `openrouter-deepseek-v4.1-flash-1214` | Paid DeepSeek V4.1 Flash 1214 on OpenRouter, effort unset | `none`, `low`, `high`, `max` |
+| `chatgpt-gpt-6.2-sol-<effort>` | GPT-6.2 Sol via ChatGPT Codex OAuth, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max` |
+| `chatgpt-gpt-6.2-astra-<effort>` | GPT-6.2 Astra via ChatGPT Codex OAuth, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max` |
+| `openrouter-deepseek-v4.1-flash-1214-<effort>` | Paid DeepSeek V4.1 Flash 1214 on OpenRouter | `none`, `low`, `high`, `max` |
+| `openrouter-deepseek-v4.1-flash-1017-low` | Paid DeepSeek V4.1 Flash 1017 on OpenRouter, the default route's fallback | `none`, `low`, `high`, `max` |
 
-Group names follow `<provider>-<model>-<effort>`, with the effort omitted when the group leaves it at the model default.
+Group names follow `<provider>-<model>-<effort>`.
+Each effort a model publishes is its own group, so a run names an exact model and effort rather than relying on defaults.
+DeepSeek publishes no `medium` effort, so it has no medium group.
 `default` is the only group with a fallback.
 
 In Pi, use `/model` and `/thinking` (`off` sends `none` on the DeepSeek route).
