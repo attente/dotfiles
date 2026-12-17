@@ -30,8 +30,7 @@ import re
 import sys
 
 PATH = os.path.expanduser("~/.william/notes/recurring.md")
-BUCKETS = ["daily", "weekly", "monthly", "yearly"]
-HEADING = re.compile(r"^##\s+(daily|weekly|monthly|yearly)\b", re.I)
+TASKS_PATH = os.path.expanduser("~/.william/notes/tasks.md")
 ITEM = re.compile(r"^- \[[ x]\]\s*(.*)$", re.I)
 META = re.compile(r"^(reset|last):\s*(.*)$", re.I)
 CLOCK = re.compile(r"(\d{1,2}):(\d{2})")
@@ -58,11 +57,7 @@ class Rule:
 
     @property
     def bucket(self):
-        if self.kind == "weekday":
-            return "weekly"
-        if self.kind == "monthday":
-            return "monthly"
-        return UNIT_NAME[self.unit][1]
+        return self.label()
 
     def text(self):
         clock = self.time.strftime("%H:%M")
@@ -159,6 +154,12 @@ def window(item, now):
     return start, step(start, r.n, r.unit)
 
 
+def not_started(item, now):
+    """True when an interval item's anchor is still in the future."""
+    r = item.rule
+    return r.kind == "interval" and r.anchor is not None and r.anchor > now
+
+
 def done_for_period(item, now):
     if item.last is None:
         return False
@@ -168,6 +169,38 @@ def done_for_period(item, now):
 
 def fmt(d):
     return d.strftime("%a %b %-d %H:%M")
+
+
+def open_tasks(path=TASKS_PATH):
+    """Unfinished items from tasks.md, grouped by its ## heading.
+
+    Returns a list of (heading, [item text, ...]) in file order, skipping
+    any heading whose items are all checked.
+    """
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as fh:
+        lines = fh.read().splitlines()
+    groups, heading = [], None
+    for line in lines:
+        s = line.strip()
+        if s.startswith("## "):
+            heading = s[3:].strip()
+            continue
+        if heading is None:
+            continue
+        m = ITEM.match(s)
+        if not m or s[3:4].lower() == "x":
+            continue
+        text = m.group(1).strip()
+        if not text:
+            continue
+        slot = next((g for g in groups if g[0] == heading), None)
+        if slot is None:
+            slot = (heading, [])
+            groups.append(slot)
+        slot[1].append(text)
+    return groups
 
 
 def parse_rule(line, now):
@@ -224,14 +257,10 @@ def parse_rule(line, now):
 def load(path=PATH):
     with open(path, encoding="utf-8") as fh:
         lines = fh.read().splitlines()
-    preamble, recs, in_body, cur = [], [], False, None
+    preamble, recs, cur = [], [], None
     for line in lines:
         s = line.strip()
-        if HEADING.match(s):
-            in_body, cur = True, None
-            continue
-        if not in_body:
-            preamble.append(line)
+        if re.fullmatch(r"##\s+(daily|weekly|monthly|yearly)", s, re.I):
             continue
         mi = ITEM.match(s)
         if mi:
@@ -248,6 +277,11 @@ def load(path=PATH):
                 continue
         if not s:
             cur = None
+            if not recs:
+                preamble.append(line)
+            continue
+        if not recs:
+            preamble.append(line)
     now = dt.datetime.now()
     items = []
     for rec in recs:
@@ -269,17 +303,13 @@ def load(path=PATH):
 
 def save(preamble, items, now, path=PATH):
     out = list(preamble) + [""]
-    for bucket in BUCKETS:
-        out += ["## " + bucket.capitalize(), ""]
-        for it in [i for i in items if i.bucket == bucket]:
-            box = "x" if done_for_period(it, now) else " "
-            out.append("- [%s] %s" % (box, it.text))
-            out.append("  reset: %s" % it.rule.text())
-            if it.last:
-                out.append("  last: %s" % it.last.strftime("%Y-%m-%d %H:%M"))
-            out.append("")
-        if not out[-1] == "":
-            out.append("")
+    for it in items:
+        box = "x" if done_for_period(it, now) else " "
+        out.append("- [%s] %s" % (box, it.text))
+        out.append("  reset: %s" % it.rule.text())
+        if it.last:
+            out.append("  last: %s" % it.last.strftime("%Y-%m-%d %H:%M"))
+        out.append("")
     while len(out) > 1 and out[-1] == "" and out[-2] == "":
         out.pop()
     with open(path, "w", encoding="utf-8") as fh:
@@ -303,39 +333,77 @@ def ago(item, now):
 
 
 def report(items, now, digest):
-    pending = [i for i in items if not done_for_period(i, now)]
-    were = [i for i in items if done_for_period(i, now)]
-    if not items:
-        return "" if digest else "Nothing is tracked in %s yet." % PATH
+    upcoming = [i for i in items if not_started(i, now)]
+    active = [i for i in items if i not in upcoming]
+    pending = [i for i in active if not done_for_period(i, now)]
+    were = [i for i in active if done_for_period(i, now)]
+    if not items and not digest:
+        return "Nothing is tracked in %s yet." % PATH
     if digest:
-        if not pending:
+        tasks = open_tasks()
+        if not pending and not tasks:
             return ""
-        head = "Recurring check for %s" % now.strftime("%A %b %-d")
-    else:
-        head = "Still open for the current period"
+        # Digest: open items only, grouped by frequency, and within each
+        # frequency ordered by the next reset, soonest first. Groups are
+        # ordered by the soonest reset they contain, so the most urgent
+        # frequency comes first.
+        rows = []
+        for it in pending:
+            _, nxt = window(it, now)
+            rows.append((nxt, it))
+        rows.sort(key=lambda row: (row[0], row[1].text.lower()))
+        order, groups = [], {}
+        for nxt, it in rows:
+            if it.bucket not in groups:
+                order.append(it.bucket)
+                groups[it.bucket] = []
+            groups[it.bucket].append((nxt, it))
+        out = ["Recurring check for %s" % now.strftime("%A %b %-d")]
+        for bucket in order:
+            out.append("")
+            out.append(bucket)
+            for nxt, it in groups[bucket]:
+                out.append("  - %s (resets %s)" % (it.text, fmt(nxt)))
+        if tasks:
+            out.append("")
+            out.append("Open tasks:")
+            for heading, todo in tasks:
+                out.append("  %s" % heading)
+                for text in todo:
+                    out.append("    - %s" % text)
+        out.append("")
+        out.append("Mark a recurring one done with: pending done <words>")
+        return "\n".join(out)
+    head = "Still open for the current period"
     out = [head]
-    for bucket in BUCKETS:
-        group = [i for i in items if i.bucket == bucket]
+    labels = []
+    for it in items:
+        if it.bucket not in labels:
+            labels.append(it.bucket)
+    for bucket in labels:
+        group = [i for i in items if i.bucket == bucket and i in active]
         if not group:
             continue
-        todo = [i for i in group if i not in were]
+        todo = [i for i in group if i in pending]
         out.append("")
         if not todo:
-            out.append("%s: all %d done" % (bucket.capitalize(), len(group)))
+            out.append("%s: all %d done" % (bucket, len(group)))
             continue
-        out.append("%s: %d of %d left" % (bucket.capitalize(), len(todo),
-                                          len(group)))
+        out.append("%s: %d of %d left" % (bucket, len(todo), len(group)))
         for it in todo:
             _, nxt = window(it, now)
             out.append("  - %s (%s, resets %s)" % (it.text, ago(it, now),
                                                    fmt(nxt)))
-    if were and not digest:
+    if were:
         out.append("")
         out.append("%d done this period: %s" % (
             len(were), ", ".join(i.text for i in were)))
-    if digest:
+    if upcoming:
         out.append("")
-        out.append("Mark one done with: pending done <words from the item>")
+        out.append("Starting later, not due yet:")
+        for it in upcoming:
+            out.append("  - %s (starts %s)" % (it.text,
+                                               fmt(it.rule.anchor)))
     return "\n".join(out)
 
 
@@ -344,9 +412,9 @@ PREAMBLE = [
     "",
     "Things that come back on a schedule. One `reset:` line per item says",
     "everything: how often it returns and when the period boundary falls, so",
-    "two items with the same length can restart on different days or at",
-    "different times of day. `last:` is the last completion; the checkbox is",
-    "derived from it, and the command rewrites both, so leave them to it.",
+    "there are no sections to file an item under; its own reset rule is its",
+    "frequency. `last:` is the last completion; the checkbox is derived from",
+    "it, and the command rewrites both, so leave them to it.",
     "",
     "  reset: every 3d from 2026-12-16 04:00",
     "  reset: every monday at 06:00",
@@ -401,7 +469,9 @@ def main(argv, now=None):
         print(report(items, now, False))
         return 0
     if cmd == "digest":
-        print(report(items, now, True))
+        text = report(items, now, True)
+        if text:
+            print(text)
         return 0
     if cmd == "add":
         try:
