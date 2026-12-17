@@ -28,20 +28,22 @@ Select a model alias in your client without rebuilding or restarting LiteLLM:
 
 | Alias | Route | Reasoning effort |
 | --- | --- | --- |
-| `default` | GPT-6.2 Sol via ChatGPT Codex OAuth, then paid DeepSeek V4.1 Flash 1017 on OpenRouter | `low`, `high`, `max` work across both routes |
-| `chatgpt-gpt-6.2-sol-<effort>` | GPT-6.2 Sol via ChatGPT Codex OAuth, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max` |
-| `chatgpt-gpt-6.2-astra-<effort>` | GPT-6.2 Astra via ChatGPT Codex OAuth, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max` |
+| `default` | GPT-6.2 Sol via ChatGPT Codex OAuth, then paid DeepSeek V4.1 Flash 1214 on OpenRouter | `low` configured for both routes |
+| `chatgpt-gpt-6.2-sol-<effort>` | GPT-6.2 Sol via ChatGPT Codex OAuth, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` |
+| `chatgpt-gpt-6.2-astra-<effort>` | GPT-6.2 Astra via ChatGPT Codex OAuth, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` |
 | `openrouter-deepseek-v4.1-flash-1214-<effort>` | Paid DeepSeek V4.1 Flash 1214 on OpenRouter | `none`, `low`, `high`, `max` |
-| `openrouter-deepseek-v4.1-flash-1017-low` | Paid DeepSeek V4.1 Flash 1017 on OpenRouter, the default route's fallback | `none`, `low`, `high`, `max` |
+
 
 Group names follow `<provider>-<model>-<effort>`.
 Each effort a model publishes is its own group, so a run names an exact model and effort rather than relying on defaults.
+The effort list per model comes from the Codex App Server `model/list` response, which reports `supportedReasoningEfforts` and `defaultReasoningEffort`; Sol and Astra both default to `low`.
+`max` and `ultra` are distinct tiers, so both are configured.
 DeepSeek publishes no `medium` effort, so it has no medium group.
 `default` is the only group with a fallback.
 
 In Pi, use `/model` and `/thinking` (`off` sends `none` on the DeepSeek route).
 In Hermes, use `/model` and `/reasoning`.
-`chat` falls back on eligible failures, not just quota exhaustion.
+`default` falls back to `openrouter-deepseek-v4.1-flash-1214-low` on eligible failures, not just quota exhaustion.
 A rate-limited deployment goes into cooldown; the configured interval is five minutes, not a prediction of the subscription's usage reset.
 OpenRouter spending is not capped by this service; set a limit on that key in OpenRouter.
 If your plan does not support the configured ChatGPT model, change the `chatgpt/` model in `config.yaml`.

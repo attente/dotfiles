@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Digest of recurring items still open for the current period.
+# Prints nothing when everything is done, so a no_agent cron job stays silent.
+
+export PATH="$HOME/.nix-profile/bin:/run/current-system/sw/bin:/usr/bin:/bin"
+exec "$HOME/.william/etc/bin/pending" digest

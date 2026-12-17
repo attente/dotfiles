@@ -1,0 +1,446 @@
+#!/usr/bin/env python3
+"""Track recurring items in ~/.william/notes/recurring.md.
+
+Each item states its own phase in a single `reset:` line, which names both
+how often it comes back and when the period boundary falls:
+
+  reset: every 3d from 2026-12-16 04:00
+  reset: every monday at 06:00
+  reset: every 25th at 04:00
+  reset: every 2w from 2026-12-04 18:30
+
+`last:` records the last completion and is written by the tool. An item is
+open when `last:` is missing or older than the boundary of the window that
+contains now; the checkbox beside it is derived from that.
+
+  pending                 what is open, with each item's next reset
+  pending digest          the same as a reminder block (cron; silent when
+                          nothing is open)
+  pending done TEXT       close the one matching item
+  pending undo TEXT       clear its last completion
+  pending add TEXT        --reset 3d|2w|1m|1y|mon|25 (default 1w), --at
+                          HH:MM, --last YYYY-MM-DD
+  pending list            everything, done included, with ages
+"""
+
+import calendar
+import datetime as dt
+import os
+import re
+import sys
+
+PATH = os.path.expanduser("~/.william/notes/recurring.md")
+BUCKETS = ["daily", "weekly", "monthly", "yearly"]
+HEADING = re.compile(r"^##\s+(daily|weekly|monthly|yearly)\b", re.I)
+ITEM = re.compile(r"^- \[[ x]\]\s*(.*)$", re.I)
+META = re.compile(r"^(reset|last):\s*(.*)$", re.I)
+CLOCK = re.compile(r"(\d{1,2}):(\d{2})")
+WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday",
+            "saturday", "sunday"]
+UNIT_NAME = {"d": ("day", "daily"), "w": ("week", "weekly"),
+             "m": ("month", "monthly"), "y": ("year", "yearly")}
+PERIOD_WORD = {"day": "1d", "daily": "1d", "week": "1w", "weekly": "1w",
+               "month": "1m", "monthly": "1m", "year": "1y", "yearly": "1y"}
+
+
+class Rule:
+    """A parsed reset line: how often, where boundaries fall, at what time."""
+
+    def __init__(self, kind, n=1, unit="w", time=dt.time(0, 0), anchor=None,
+                 weekday=None, day=None):
+        self.kind = kind
+        self.n = n
+        self.unit = unit
+        self.time = time
+        self.anchor = anchor
+        self.weekday = weekday
+        self.day = day
+
+    @property
+    def bucket(self):
+        if self.kind == "weekday":
+            return "weekly"
+        if self.kind == "monthday":
+            return "monthly"
+        return UNIT_NAME[self.unit][1]
+
+    def text(self):
+        clock = self.time.strftime("%H:%M")
+        if self.kind == "weekday":
+            return "every %s at %s" % (WEEKDAYS[self.weekday], clock)
+        if self.kind == "monthday":
+            return "every %s at %s" % (ordinal(self.day), clock)
+        return "every %d%s from %s" % (
+            self.n, self.unit, self.anchor.strftime("%Y-%m-%d %H:%M"))
+
+    def label(self):
+        if self.kind == "weekday":
+            return "every %s" % WEEKDAYS[self.weekday]
+        if self.kind == "monthday":
+            return "every %s" % ordinal(self.day)
+        word, _ = UNIT_NAME[self.unit]
+        return "every %d %s%s" % (self.n, word, "" if self.n == 1 else "s")
+
+
+def ordinal(n):
+    if 10 <= n % 100 <= 20:
+        return "%dth" % n
+    return "%d%s" % (n, {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
+
+
+class Item:
+    def __init__(self, text, rule, last=None):
+        self.text = text
+        self.rule = rule
+        self.last = last
+
+    @property
+    def bucket(self):
+        return self.rule.bucket
+
+
+def days_in_month(year, month):
+    return calendar.monthrange(year, month)[1]
+
+
+def add_months(d, q):
+    y = d.year + (d.month - 1 + q) // 12
+    m = (d.month - 1 + q) % 12 + 1
+    return d.replace(year=y, month=m, day=min(d.day, days_in_month(y, m)))
+
+
+def add_years(d, q):
+    y = d.year + q
+    return d.replace(year=y, day=min(d.day, days_in_month(y, d.month)))
+
+
+def step(d, n, unit, sign=1):
+    if unit == "d":
+        return d + dt.timedelta(days=sign * n)
+    if unit == "w":
+        return d + dt.timedelta(days=sign * 7 * n)
+    if unit == "m":
+        return add_months(d, sign * n)
+    return add_years(d, sign * n)
+
+
+def monthday_at(year, month, day, clock):
+    return dt.datetime(year, month, min(day, days_in_month(year, month)),
+                       clock.hour, clock.minute)
+
+
+def window(item, now):
+    """Return (start, next_boundary) for the window containing now."""
+    r = item.rule
+    if r.kind == "weekday":
+        start = now - dt.timedelta(days=(now.weekday() - r.weekday) % 7)
+        start = start.replace(hour=r.time.hour, minute=r.time.minute,
+                              second=0, microsecond=0)
+        if start > now:
+            start -= dt.timedelta(days=7)
+        return start, start + dt.timedelta(days=7)
+    if r.kind == "monthday":
+        start = monthday_at(now.year, now.month, r.day, r.time)
+        if start > now:
+            y, m = (now.year - 1, 12) if now.month == 1 else (
+                now.year, now.month - 1)
+            start = monthday_at(y, m, r.day, r.time)
+        ny, nm = (start.year + 1, 1) if start.month == 12 else (
+            start.year, start.month + 1)
+        return start, monthday_at(ny, nm, r.day, r.time)
+    a = r.anchor
+    if a > now:
+        a = step(a, r.n, r.unit, -1)
+    start = a
+    while step(start, r.n, r.unit) <= now:
+        start = step(start, r.n, r.unit)
+    while step(start, r.n, r.unit, -1) > now:
+        start = step(start, r.n, r.unit, -1)
+    return start, step(start, r.n, r.unit)
+
+
+def done_for_period(item, now):
+    if item.last is None:
+        return False
+    start, _ = window(item, now)
+    return item.last >= start
+
+
+def fmt(d):
+    return d.strftime("%a %b %-d %H:%M")
+
+
+def parse_rule(line, now):
+    """Parse a reset line, tolerating the older every:/anchor:/at: split."""
+    low = " ".join(line.split()).lower()
+    if not low.startswith("every"):
+        low = "every " + low
+    low = low[len("every"):].strip()
+
+    # The `from <date> [HH:MM]` anchor is taken first, so the clock search
+    # below cannot swallow the time that belongs to the anchor.
+    mfrom = re.search(
+        r"\bfrom\s+(\d{4}-\d{2}-\d{2})(?:[ T](\d{1,2}):(\d{2}))?", low)
+    anchor = None
+    if mfrom:
+        anchor = dt.datetime.fromisoformat(mfrom.group(1))
+        if mfrom.group(2):
+            anchor = anchor.replace(hour=int(mfrom.group(2)),
+                                    minute=int(mfrom.group(3)))
+        low = (low[:mfrom.start()] + low[mfrom.end():]).strip()
+
+    clock = dt.time(0, 0)
+    mc = CLOCK.search(low)
+    if mc:
+        hh, mm = int(mc.group(1)), int(mc.group(2))
+        if hh > 23 or mm > 59:
+            raise ValueError("bad time %r" % mc.group(0))
+        clock = dt.time(hh, mm)
+        low = (low[:mc.start()] + low[mc.end():]).strip()
+    low = re.sub(r"\bat\b", " ", low).strip()
+    low = re.sub(r"\s+", " ", low).strip()
+
+    m = re.fullmatch(r"(\d+)\s*([dwmy])", low)
+    if m:
+        return Rule("interval", n=int(m.group(1)), unit=m.group(2),
+                    time=clock,
+                    anchor=anchor or dt.datetime.combine(now.date(), clock))
+    word = PERIOD_WORD.get(low)
+    if word:
+        return Rule("interval", n=int(word[:-1]), unit=word[-1], time=clock,
+                    anchor=anchor or dt.datetime.combine(now.date(), clock))
+    for i, name in enumerate(WEEKDAYS):
+        if low in (name, name[:3]):
+            return Rule("weekday", time=clock, weekday=i)
+    m = re.fullmatch(r"(\d{1,2})(?:st|nd|rd|th)?", low)
+    if m:
+        day = int(m.group(1))
+        if not 1 <= day <= 31:
+            raise ValueError("day of month out of range: %d" % day)
+        return Rule("monthday", time=clock, day=day)
+    raise ValueError("cannot read reset rule %r" % line)
+
+
+def load(path=PATH):
+    with open(path, encoding="utf-8") as fh:
+        lines = fh.read().splitlines()
+    preamble, recs, in_body, cur = [], [], False, None
+    for line in lines:
+        s = line.strip()
+        if HEADING.match(s):
+            in_body, cur = True, None
+            continue
+        if not in_body:
+            preamble.append(line)
+            continue
+        mi = ITEM.match(s)
+        if mi:
+            cur = {"text": mi.group(1).strip(), "reset": None, "last": None}
+            recs.append(cur)
+            continue
+        if cur is not None:
+            mm = META.match(s)
+            if mm:
+                cur[mm.group(1).lower()] = mm.group(2).strip()
+                continue
+            if s and not s.startswith("#"):
+                cur["text"] = (cur["text"] + " " + s).strip()
+                continue
+        if not s:
+            cur = None
+    now = dt.datetime.now()
+    items = []
+    for rec in recs:
+        try:
+            rule = parse_rule(rec["reset"] or "1w", now)
+        except ValueError:
+            rule = parse_rule("1w", now)
+        last = None
+        if rec["last"]:
+            try:
+                last = dt.datetime.fromisoformat(rec["last"])
+            except ValueError:
+                last = None
+        items.append(Item(rec["text"], rule, last))
+    while preamble and not preamble[-1].strip():
+        preamble.pop()
+    return preamble, items
+
+
+def save(preamble, items, now, path=PATH):
+    out = list(preamble) + [""]
+    for bucket in BUCKETS:
+        out += ["## " + bucket.capitalize(), ""]
+        for it in [i for i in items if i.bucket == bucket]:
+            box = "x" if done_for_period(it, now) else " "
+            out.append("- [%s] %s" % (box, it.text))
+            out.append("  reset: %s" % it.rule.text())
+            if it.last:
+                out.append("  last: %s" % it.last.strftime("%Y-%m-%d %H:%M"))
+            out.append("")
+        if not out[-1] == "":
+            out.append("")
+    while len(out) > 1 and out[-1] == "" and out[-2] == "":
+        out.pop()
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(out) + "\n")
+
+
+def match(items, needle):
+    n = needle.lower()
+    return [i for i in items if n in i.text.lower()]
+
+
+def ago(item, now):
+    if item.last is None:
+        return "never done"
+    days = (now.date() - item.last.date()).days
+    if days == 0:
+        return "done today"
+    if days == 1:
+        return "done yesterday"
+    return "done %d days ago" % days
+
+
+def report(items, now, digest):
+    pending = [i for i in items if not done_for_period(i, now)]
+    were = [i for i in items if done_for_period(i, now)]
+    if not items:
+        return "" if digest else "Nothing is tracked in %s yet." % PATH
+    if digest:
+        if not pending:
+            return ""
+        head = "Recurring check for %s" % now.strftime("%A %b %-d")
+    else:
+        head = "Still open for the current period"
+    out = [head]
+    for bucket in BUCKETS:
+        group = [i for i in items if i.bucket == bucket]
+        if not group:
+            continue
+        todo = [i for i in group if i not in were]
+        out.append("")
+        if not todo:
+            out.append("%s: all %d done" % (bucket.capitalize(), len(group)))
+            continue
+        out.append("%s: %d of %d left" % (bucket.capitalize(), len(todo),
+                                          len(group)))
+        for it in todo:
+            _, nxt = window(it, now)
+            out.append("  - %s (%s, resets %s)" % (it.text, ago(it, now),
+                                                   fmt(nxt)))
+    if were and not digest:
+        out.append("")
+        out.append("%d done this period: %s" % (
+            len(were), ", ".join(i.text for i in were)))
+    if digest:
+        out.append("")
+        out.append("Mark one done with: pending done <words from the item>")
+    return "\n".join(out)
+
+
+PREAMBLE = [
+    "# Recurring",
+    "",
+    "Things that come back on a schedule. One `reset:` line per item says",
+    "everything: how often it returns and when the period boundary falls, so",
+    "two items with the same length can restart on different days or at",
+    "different times of day. `last:` is the last completion; the checkbox is",
+    "derived from it, and the command rewrites both, so leave them to it.",
+    "",
+    "  reset: every 3d from 2026-12-16 04:00",
+    "  reset: every monday at 06:00",
+    "  reset: every 25th at 04:00",
+    "",
+    "- See what is open: `pending`",
+    "- Finish one: `pending done \"words from the item\"`",
+    "- Add one: `pending add \"do laundry\" --reset 1w --at 06:00`",
+    "- Every 3 days from now: `pending add \"study\" --reset 3d`",
+    "- Monthly on the 25th: `pending add \"pay rent\" --reset 25`",
+]
+
+
+def parse_add(rest, now):
+    reset, at, lastv, words = "1w", None, None, []
+    it = iter(rest)
+    for a in it:
+        if a in ("--reset", "-r", "--every", "-e", "--section", "-s",
+                 "--day", "-d"):
+            reset = next(it, reset)
+        elif a == "--at":
+            at = next(it, None)
+        elif a == "--last":
+            val = next(it, None)
+            try:
+                lastv = dt.datetime.fromisoformat(val)
+            except (TypeError, ValueError):
+                print("--last needs a date like 2026-12-01", file=sys.stderr)
+                raise SystemExit(2)
+        else:
+            words.append(a)
+    text = " ".join(words).strip()
+    if not text:
+        print("add needs item text", file=sys.stderr)
+        raise SystemExit(2)
+    spec = reset if at is None else "%s at %s" % (reset, at)
+    return Item(text,
+                parse_rule(spec, now.replace(second=0, microsecond=0)), lastv)
+
+
+def main(argv, now=None):
+    now = now or dt.datetime.now()
+    if os.path.exists(PATH):
+        preamble, items = load()
+    else:
+        preamble, items = list(PREAMBLE), []
+
+    argv = argv or ["list"]
+    cmd, rest = argv[0], argv[1:]
+
+    if cmd in ("list", "ls", "list-now"):
+        print(report(items, now, False))
+        return 0
+    if cmd == "digest":
+        print(report(items, now, True))
+        return 0
+    if cmd == "add":
+        try:
+            item = parse_add(rest, now)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        items.append(item)
+        save(preamble, items, now)
+        print("added: %s (%s, resets %s)" % (
+            item.text, item.rule.label(), fmt(window(item, now)[1])))
+        return 0
+    if cmd in ("done", "did", "undo"):
+        needle = " ".join(rest).strip()
+        if not needle:
+            print("%s needs words from the item" % cmd, file=sys.stderr)
+            return 2
+        hits = match(items, needle)
+        if not hits:
+            print("no item matched %r" % needle, file=sys.stderr)
+            return 1
+        if len(hits) > 1:
+            print("ambiguous, %d items matched:" % len(hits), file=sys.stderr)
+            for it in hits:
+                print("  %s: %s" % (it.bucket, it.text), file=sys.stderr)
+            return 2
+        target = hits[0]
+        if cmd == "undo":
+            target.last = None
+            print("cleared: %s" % target.text)
+        else:
+            target.last = now.replace(second=0, microsecond=0)
+            print("done: %s (resets %s)" % (
+                target.text, fmt(window(target, now)[1])))
+        save(preamble, items, now)
+        return 0
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

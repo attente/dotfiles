@@ -226,7 +226,7 @@ in
         models = {
           default = { };
           chatgpt-gpt-6.2-sol-low = { };
-          openrouter-deepseek-v4.1-flash-1017-low = { };
+          openrouter-deepseek-v4.1-flash-1214-low = { };
         };
       };
       settings.model = {

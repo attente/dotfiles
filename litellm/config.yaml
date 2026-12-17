@@ -26,6 +26,10 @@ model_list:
     litellm_params:
       model: chatgpt/gpt-6.2-sol
       reasoning_effort: max
+  - model_name: chatgpt-gpt-6.2-sol-ultra
+    litellm_params:
+      model: chatgpt/gpt-6.2-sol
+      reasoning_effort: ultra
 
   # GPT-6.2 Astra via the ChatGPT subscription, the experiment judge.
   - model_name: chatgpt-gpt-6.2-astra-low
@@ -48,6 +52,10 @@ model_list:
     litellm_params:
       model: chatgpt/gpt-6.2-astra
       reasoning_effort: max
+  - model_name: chatgpt-gpt-6.2-astra-ultra
+    litellm_params:
+      model: chatgpt/gpt-6.2-astra
+      reasoning_effort: ultra
 
   # DeepSeek V4.1 Flash 1214 on OpenRouter. It publishes none, low, high and
   # max, with no medium, and defaults to high.
@@ -72,18 +80,9 @@ model_list:
       reasoning_effort: max
       api_key: os.environ/OPENROUTER_API_KEY
 
-  # DeepSeek V4.1 Flash 1017, the paid fallback for the default route.
-  - model_name: openrouter-deepseek-v4.1-flash-1017-low
-    litellm_params:
-      model: openrouter/deepseek/deepseek-v4.1-flash-1017
-      reasoning_effort: low
-      api_key: os.environ/OPENROUTER_API_KEY
-
 router_settings:
   fallbacks:
-    - default: [openrouter-deepseek-v4.1-flash-1017-low]
-  model_group_alias:
-    openrouter-backup: openrouter-deepseek-v4.1-flash-1017-low
+    - default: [openrouter-deepseek-v4.1-flash-1214-low]
   num_retries: 0
   cooldown_time: 300
 
