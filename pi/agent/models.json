@@ -1,0 +1,47 @@
+{
+  "providers": {
+    "litellm": {
+      "baseUrl": "http://127.0.0.1:4000/v1",
+      "api": "openai-responses",
+      "apiKey": "!grep '^LITELLM_MASTER_KEY=' ~/.config/litellm/credentials.env | cut -d= -f2-",
+      "models": [
+        {
+          "id": "default",
+          "name": "LiteLLM: GPT-6.2 Sol low with DeepSeek fallback",
+          "input": ["text"],
+          "reasoning": true,
+          "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": null, "high": null, "xhigh": null, "max": null }
+        },
+        {
+          "id": "chatgpt-gpt-6.2-sol-low",
+          "name": "LiteLLM: GPT-6.2 Sol low (subscription only)",
+          "input": ["text"],
+          "reasoning": true,
+          "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": null, "high": null, "xhigh": null, "max": null }
+        },
+        {
+          "id": "chatgpt-gpt-6.2-astra-high",
+          "name": "LiteLLM: GPT-6.2 Astra high (judge)",
+          "input": ["text"],
+          "reasoning": true,
+          "thinkingLevelMap": { "off": null, "minimal": null, "low": null, "medium": null, "high": "high", "xhigh": null, "max": null }
+        },
+        {
+          "id": "openrouter-deepseek-v4.1-flash-1214-low",
+          "name": "LiteLLM: DeepSeek V4.1 Flash 1214 low (OpenRouter)",
+          "input": ["text"],
+          "reasoning": true,
+          "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": null, "high": null, "xhigh": null, "max": null }
+        }
+      ]
+    },
+    "openrouter": {
+      "models": [
+        {
+          "id": "openrouter/auto",
+          "maxTokens": 32768
+        }
+      ]
+    }
+  }
+}

@@ -164,7 +164,7 @@ in
   ];
 
   home-manager.users.william = {
-    imports = [ inputs.hermes-agent.homeManagerModules.default ./litellm ];
+    imports = [ inputs.hermes-agent.homeManagerModules.default ./litellm ./pi ];
 
     programs.home-manager.enable = true;
     programs.hermes-agent.enable = true;
@@ -225,8 +225,8 @@ in
         default_model = "default";
         models = {
           default = { };
-          chatgpt-gpt-6.2-sol-low = { };
-          openrouter-deepseek-v4.1-flash-1214-low = { };
+          "chatgpt-gpt-6.2-sol-low" = { };
+          "openrouter-deepseek-v4.1-flash-1214-low" = { };
         };
       };
       settings.model = {
