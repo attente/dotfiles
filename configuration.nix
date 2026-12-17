@@ -226,7 +226,21 @@ in
         models = {
           default = { };
           "chatgpt-gpt-6.2-sol-low" = { };
+          "chatgpt-gpt-6.2-sol-medium" = { };
+          "chatgpt-gpt-6.2-sol-high" = { };
+          "chatgpt-gpt-6.2-sol-xhigh" = { };
+          "chatgpt-gpt-6.2-sol-max" = { };
+          "chatgpt-gpt-6.2-sol-ultra" = { };
+          "chatgpt-gpt-6.2-astra-low" = { };
+          "chatgpt-gpt-6.2-astra-medium" = { };
+          "chatgpt-gpt-6.2-astra-high" = { };
+          "chatgpt-gpt-6.2-astra-xhigh" = { };
+          "chatgpt-gpt-6.2-astra-max" = { };
+          "chatgpt-gpt-6.2-astra-ultra" = { };
+          "openrouter-deepseek-v4.1-flash-1214-none" = { };
           "openrouter-deepseek-v4.1-flash-1214-low" = { };
+          "openrouter-deepseek-v4.1-flash-1214-high" = { };
+          "openrouter-deepseek-v4.1-flash-1214-max" = { };
         };
       };
       settings.model = {
