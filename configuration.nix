@@ -237,6 +237,13 @@ in
           "chatgpt-gpt-6.2-astra-xhigh" = { };
           "chatgpt-gpt-6.2-astra-max" = { };
           "chatgpt-gpt-6.2-astra-ultra" = { };
+          "chatgpt-gpt-6.3-astra-low" = { };
+          "chatgpt-gpt-6.3-astra-medium" = { };
+          "chatgpt-gpt-6.3-astra-high" = { };
+          "chatgpt-gpt-6.3-astra-xhigh" = { };
+          "chatgpt-gpt-6.3-astra-max" = { };
+          "chatgpt-gpt-6.3-astra-ultra" = { };
+          "chatgpt-gpt-6.3-astra-persistent" = { };
           "openrouter-deepseek-v4.1-flash-1214-none" = { };
           "openrouter-deepseek-v4.1-flash-1214-low" = { };
           "openrouter-deepseek-v4.1-flash-1214-high" = { };

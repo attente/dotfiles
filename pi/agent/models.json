@@ -295,6 +295,127 @@
             "xhigh": null,
             "max": "max"
           }
+        },
+        {
+          "id": "chatgpt-gpt-6.3-astra-low",
+          "name": "LiteLLM: GPT-6.3 Astra low (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": null,
+            "high": null,
+            "xhigh": null,
+            "max": null
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.3-astra-medium",
+          "name": "LiteLLM: GPT-6.3 Astra medium (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": "medium",
+            "high": null,
+            "xhigh": null,
+            "max": null
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.3-astra-high",
+          "name": "LiteLLM: GPT-6.3 Astra high (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": "high",
+            "xhigh": null,
+            "max": null
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.3-astra-xhigh",
+          "name": "LiteLLM: GPT-6.3 Astra xhigh (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": null,
+            "xhigh": "xhigh",
+            "max": null
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.3-astra-max",
+          "name": "LiteLLM: GPT-6.3 Astra max (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": null,
+            "xhigh": null,
+            "max": "max"
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.3-astra-ultra",
+          "name": "LiteLLM: GPT-6.3 Astra ultra (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": null,
+            "xhigh": null,
+            "max": null,
+            "ultra": "ultra"
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.3-astra-persistent",
+          "name": "LiteLLM: GPT-6.3 Astra persistent (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": null,
+            "xhigh": null,
+            "max": null,
+            "persistent": "persistent"
+          }
         }
       ]
     },

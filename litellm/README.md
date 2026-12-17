@@ -31,6 +31,7 @@ Select a model alias in your client without rebuilding or restarting LiteLLM:
 | `default` | GPT-6.2 Sol via ChatGPT Codex OAuth, then paid DeepSeek V4.1 Flash 1214 on OpenRouter | `low` configured for both routes |
 | `chatgpt-gpt-6.2-sol-<effort>` | GPT-6.2 Sol via ChatGPT Codex OAuth, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` |
 | `chatgpt-gpt-6.2-astra-<effort>` | GPT-6.2 Astra via ChatGPT Codex OAuth, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` |
+| `chatgpt-gpt-6.3-astra-<effort>` | GPT-6.3 Astra via ChatGPT Codex OAuth, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max`, `ultra`, `persistent` |
 | `openrouter-deepseek-v4.1-flash-1214-<effort>` | Paid DeepSeek V4.1 Flash 1214 on OpenRouter | `none`, `low`, `high`, `max` |
 
 

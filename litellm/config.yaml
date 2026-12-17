@@ -57,6 +57,36 @@ model_list:
       model: chatgpt/gpt-6.2-astra
       reasoning_effort: ultra
 
+  # GPT-6.3 Astra via the ChatGPT subscription, every supported effort.
+  - model_name: chatgpt-gpt-6.3-astra-low
+    litellm_params:
+      model: chatgpt/gpt-6.3-astra
+      reasoning_effort: low
+  - model_name: chatgpt-gpt-6.3-astra-medium
+    litellm_params:
+      model: chatgpt/gpt-6.3-astra
+      reasoning_effort: medium
+  - model_name: chatgpt-gpt-6.3-astra-high
+    litellm_params:
+      model: chatgpt/gpt-6.3-astra
+      reasoning_effort: high
+  - model_name: chatgpt-gpt-6.3-astra-xhigh
+    litellm_params:
+      model: chatgpt/gpt-6.3-astra
+      reasoning_effort: xhigh
+  - model_name: chatgpt-gpt-6.3-astra-max
+    litellm_params:
+      model: chatgpt/gpt-6.3-astra
+      reasoning_effort: max
+  - model_name: chatgpt-gpt-6.3-astra-ultra
+    litellm_params:
+      model: chatgpt/gpt-6.3-astra
+      reasoning_effort: ultra
+  - model_name: chatgpt-gpt-6.3-astra-persistent
+    litellm_params:
+      model: chatgpt/gpt-6.3-astra
+      reasoning_effort: persistent
+
   # DeepSeek V4.1 Flash 1214 on OpenRouter. It publishes none, low, high and
   # max, with no medium, and defaults to high.
   - model_name: openrouter-deepseek-v4.1-flash-1214-none
