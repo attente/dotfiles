@@ -1,41 +1,35 @@
 model_list:
-  - model_name: chat
+  - model_name: default
     litellm_params:
       model: chatgpt/gpt-6.2-sol
       reasoning_effort: low
-  - model_name: chatgpt-only
+  - model_name: chatgpt-gpt-6.2-sol-low
     litellm_params:
       model: chatgpt/gpt-6.2-sol
       reasoning_effort: low
-  - model_name: openrouter-deepseek
+  - model_name: chatgpt-gpt-6.2-sol-high
+    litellm_params:
+      model: chatgpt/gpt-6.2-sol
+      reasoning_effort: high
+  - model_name: chatgpt-gpt-6.2-astra-high
+    litellm_params:
+      model: chatgpt/gpt-6.2-astra
+      reasoning_effort: high
+  - model_name: openrouter-deepseek-v4.1-flash-1017-low
     litellm_params:
       model: openrouter/deepseek/deepseek-v4.1-flash-1017
       reasoning_effort: low
       api_key: os.environ/OPENROUTER_API_KEY
-  # Candidates for the router experiment: two effort levels of the same model
-  # plus the flash model, and astra as case generator and judge.
-  - model_name: sol-low
-    litellm_params:
-      model: chatgpt/gpt-6.2-sol
-      reasoning_effort: low
-  - model_name: sol-high
-    litellm_params:
-      model: chatgpt/gpt-6.2-sol
-      reasoning_effort: high
-  - model_name: astra-high
-    litellm_params:
-      model: chatgpt/gpt-6.2-astra
-      reasoning_effort: high
-  - model_name: deepseek-flash
+  - model_name: openrouter-deepseek-v4.1-flash-1214
     litellm_params:
       model: openrouter/deepseek/deepseek-v4.1-flash-1214
       api_key: os.environ/OPENROUTER_API_KEY
 
 router_settings:
   fallbacks:
-    - chat: [openrouter-deepseek]
+    - default: [openrouter-deepseek-v4.1-flash-1017-low]
   model_group_alias:
-    openrouter-backup: openrouter-deepseek
+    openrouter-backup: openrouter-deepseek-v4.1-flash-1017-low
   num_retries: 0
   cooldown_time: 300
 

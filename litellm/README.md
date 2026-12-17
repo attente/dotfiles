@@ -17,7 +17,7 @@ systemctl --user start litellm.service
 curl -fsS http://127.0.0.1:4000/health/liveliness
 ```
 
-Set your client's OpenAI-compatible base URL to `http://127.0.0.1:4000/v1`, model to `chat`, and API key to the value of `LITELLM_MASTER_KEY` in `~/.config/litellm/credentials.env`.
+Set your client's OpenAI-compatible base URL to `http://127.0.0.1:4000/v1`, model to `default`, and API key to the value of `LITELLM_MASTER_KEY` in `~/.config/litellm/credentials.env`.
 Keep that file and `chatgpt/auth.json` private and out of git.
 Restart the service after rotating the OpenRouter key.
 Edit `litellm/config.yaml` in the repository and rebuild to change the managed configuration.
@@ -28,9 +28,15 @@ Select a model alias in your client without rebuilding or restarting LiteLLM:
 
 | Alias | Route | Reasoning effort |
 | --- | --- | --- |
-| `chat` | GPT-6.2 Sol via ChatGPT Codex OAuth, then paid DeepSeek V4.1 Flash 1017 on OpenRouter | `low`, `high`, `max` work across both routes |
-| `chatgpt-only` | GPT-6.2 Sol via ChatGPT Codex OAuth, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max` |
-| `openrouter-deepseek` | Paid DeepSeek V4.1 Flash 1017 on OpenRouter | `none`, `low`, `high`, `max` |
+| `default` | GPT-6.2 Sol via ChatGPT Codex OAuth, then paid DeepSeek V4.1 Flash 1017 on OpenRouter | `low`, `high`, `max` work across both routes |
+| `chatgpt-gpt-6.2-sol-low` | GPT-6.2 Sol via ChatGPT Codex OAuth, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max` |
+| `chatgpt-gpt-6.2-sol-high` | GPT-6.2 Sol at high effort, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max` |
+| `chatgpt-gpt-6.2-astra-high` | GPT-6.2 Astra at high effort, no paid fallback | `low`, `medium`, `high`, `xhigh`, `max` |
+| `openrouter-deepseek-v4.1-flash-1017-low` | Paid DeepSeek V4.1 Flash 1017 on OpenRouter | `none`, `low`, `high`, `max` |
+| `openrouter-deepseek-v4.1-flash-1214` | Paid DeepSeek V4.1 Flash 1214 on OpenRouter, effort unset | `none`, `low`, `high`, `max` |
+
+Group names follow `<provider>-<model>-<effort>`, with the effort omitted when the group leaves it at the model default.
+`default` is the only group with a fallback.
 
 In Pi, use `/model` and `/thinking` (`off` sends `none` on the DeepSeek route).
 In Hermes, use `/model` and `/reasoning`.

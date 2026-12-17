@@ -222,21 +222,21 @@ in
         api = "http://127.0.0.1:4000/v1";
         key_env = "LITELLM_MASTER_KEY";
         transport = "codex_responses";
-        default_model = "chat";
+        default_model = "default";
         models = {
-          chat = { };
-          chatgpt-only = { };
-          openrouter-deepseek = { };
+          default = { };
+          chatgpt-gpt-6.2-sol-low = { };
+          openrouter-deepseek-v4.1-flash-1017-low = { };
         };
       };
       settings.model = {
         provider = "custom:litellm";
-        default = "chat";
+        default = "default";
       };
       settings.agent.reasoning_effort = "low";
       settings.delegation = {
         provider = "custom:litellm";
-        model = "chat";
+        model = "default";
         reasoning_effort = "low";
       };
       # Handoff needs a home channel; /sethome cannot persist it while Hermes is managed.
