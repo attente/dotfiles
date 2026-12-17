@@ -8,30 +8,293 @@
         {
           "id": "default",
           "name": "LiteLLM: GPT-6.2 Sol low with DeepSeek fallback",
-          "input": ["text"],
+          "input": [
+            "text"
+          ],
           "reasoning": true,
-          "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": null, "high": null, "xhigh": null, "max": null }
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": null,
+            "high": null,
+            "xhigh": null,
+            "max": null
+          }
         },
         {
           "id": "chatgpt-gpt-6.2-sol-low",
           "name": "LiteLLM: GPT-6.2 Sol low (subscription only)",
-          "input": ["text"],
+          "input": [
+            "text"
+          ],
           "reasoning": true,
-          "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": null, "high": null, "xhigh": null, "max": null }
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": null,
+            "high": null,
+            "xhigh": null,
+            "max": null
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.2-sol-medium",
+          "name": "LiteLLM: GPT-6.2 Sol medium (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": "medium",
+            "high": null,
+            "xhigh": null,
+            "max": null
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.2-sol-high",
+          "name": "LiteLLM: GPT-6.2 Sol high (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": "high",
+            "xhigh": null,
+            "max": null
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.2-sol-xhigh",
+          "name": "LiteLLM: GPT-6.2 Sol xhigh (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": null,
+            "xhigh": "xhigh",
+            "max": null
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.2-sol-max",
+          "name": "LiteLLM: GPT-6.2 Sol max (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": null,
+            "xhigh": null,
+            "max": "max"
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.2-sol-ultra",
+          "name": "LiteLLM: GPT-6.2 Sol ultra (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": null,
+            "xhigh": null,
+            "max": null,
+            "ultra": "ultra"
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.2-astra-low",
+          "name": "LiteLLM: GPT-6.2 Astra low (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": null,
+            "high": null,
+            "xhigh": null,
+            "max": null
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.2-astra-medium",
+          "name": "LiteLLM: GPT-6.2 Astra medium (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": "medium",
+            "high": null,
+            "xhigh": null,
+            "max": null
+          }
         },
         {
           "id": "chatgpt-gpt-6.2-astra-high",
-          "name": "LiteLLM: GPT-6.2 Astra high (judge)",
-          "input": ["text"],
+          "name": "LiteLLM: GPT-6.2 Astra high (subscription only)",
+          "input": [
+            "text"
+          ],
           "reasoning": true,
-          "thinkingLevelMap": { "off": null, "minimal": null, "low": null, "medium": null, "high": "high", "xhigh": null, "max": null }
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": "high",
+            "xhigh": null,
+            "max": null
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.2-astra-xhigh",
+          "name": "LiteLLM: GPT-6.2 Astra xhigh (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": null,
+            "xhigh": "xhigh",
+            "max": null
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.2-astra-max",
+          "name": "LiteLLM: GPT-6.2 Astra max (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": null,
+            "xhigh": null,
+            "max": "max"
+          }
+        },
+        {
+          "id": "chatgpt-gpt-6.2-astra-ultra",
+          "name": "LiteLLM: GPT-6.2 Astra ultra (subscription only)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": null,
+            "xhigh": null,
+            "max": null,
+            "ultra": "ultra"
+          }
+        },
+        {
+          "id": "openrouter-deepseek-v4.1-flash-1214-none",
+          "name": "LiteLLM: DeepSeek V4.1 Flash 1214 none (OpenRouter)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": null,
+            "xhigh": null,
+            "max": null
+          }
         },
         {
           "id": "openrouter-deepseek-v4.1-flash-1214-low",
           "name": "LiteLLM: DeepSeek V4.1 Flash 1214 low (OpenRouter)",
-          "input": ["text"],
+          "input": [
+            "text"
+          ],
           "reasoning": true,
-          "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": null, "high": null, "xhigh": null, "max": null }
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": null,
+            "high": null,
+            "xhigh": null,
+            "max": null
+          }
+        },
+        {
+          "id": "openrouter-deepseek-v4.1-flash-1214-high",
+          "name": "LiteLLM: DeepSeek V4.1 Flash 1214 high (OpenRouter)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": "high",
+            "xhigh": null,
+            "max": null
+          }
+        },
+        {
+          "id": "openrouter-deepseek-v4.1-flash-1214-max",
+          "name": "LiteLLM: DeepSeek V4.1 Flash 1214 max (OpenRouter)",
+          "input": [
+            "text"
+          ],
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": null,
+            "medium": null,
+            "high": null,
+            "xhigh": null,
+            "max": "max"
+          }
         }
       ]
     },
